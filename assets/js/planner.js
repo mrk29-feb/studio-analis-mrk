@@ -1,23 +1,34 @@
 // Penyusun rencana otomatis: dari ritme, keadaan novel, kampanye, momen, dan rencana mingguan Ruang Analis.
 // Setiap kartu menghasilkan brief lengkap yang lolos pemeriksaan studio. Pengguna tidak mengisi kolom teknis.
-import { getState, update, idNum, idBase, laneOf } from './store.js?v=2';
-import { addDays, diffDays, weekdayIdx, mondayOf, today, fmtTglPendek, HARI } from './util.js?v=2';
-import { briefToText, validateBrief } from './blocks.js?v=2';
-import { liniProduk } from './metrics.js?v=2';
+import { getState, update, idNum, idBase, laneOf } from './store.js?v=3';
+import { addDays, diffDays, weekdayIdx, mondayOf, today, fmtTglPendek, HARI } from './util.js?v=3';
+import { briefToText, validateBrief } from './blocks.js?v=3';
+import { liniProduk } from './metrics.js?v=3';
 
 export const LANE = { A: '15.00–18.00', B: '19.00–21.00', C: '19.00–21.00', T: '-' };
 const STUDIO = { kos: 'Kos Tanggal Tua Studio', novela: 'Novela Studio', video: 'Rekam sendiri (tanpa studio)', tugas: 'Tugas' };
 
 const TEMA_KOS = [
-  'Dodo kalap diskon tengah malam, Tata cuma geleng-geleng',
-  'Tata mencatat pengeluaran, Dodo baru sadar uangnya ke mana',
-  'Bu Tagih datang tepat saat saldo Dodo nol',
-  'Trik hemat listrik ala Pak Irit yang malah bikin repot',
-  'Belanja online: ekspektasi vs kenyataan versi anak kos',
-  'Paket datang terus, uang makan menghilang',
-  'Drama patungan galon anak kos',
-  'Notifikasi gajian masuk, daftar cicilan sudah menunggu',
+  ['Dodo kalap diskon tengah malam, Tata cuma geleng-geleng', 'Jam 00.01: Dodo vs keranjang belanja'],
+  ['Tata mencatat pengeluaran, Dodo baru sadar uangnya ke mana', 'Uang Dodo ke mana aja? Tata punya catatannya'],
+  ['Bu Tagih datang tepat saat saldo Dodo nol', 'Saldo nol, lalu pintu kos diketuk…'],
+  ['Trik hemat listrik ala Pak Irit yang malah bikin repot', 'Trik hemat Pak Irit: berhasil atau bencana?'],
+  ['Belanja online: ekspektasi vs kenyataan versi anak kos', 'Pesan online: ekspektasi vs kenyataan'],
+  ['Paket datang terus, uang makan menghilang', 'Paket datang terus, uang makan pamit'],
+  ['Drama patungan galon anak kos', 'Galon habis. Siapa yang bayar?'],
+  ['Notifikasi gajian masuk, daftar cicilan sudah menunggu', 'Gajian masuk… tiga menit kemudian'],
 ];
+const SAPA = p => (p === 'Dodo' ? 'Om Dodo' : 'Kak Tata');
+const HOOK_PIPIT = [
+  p => `Pipit: "${SAPA(p)}, ini gampang kok!" Lima detik kemudian…`,
+  () => 'Soal anak 8 tahun vs orang dewasa: siapa menang?',
+  p => `${p} yakin bisa. Pipit cuma senyum.`,
+  () => 'Tantangan Pipit hari ini: kamu berani coba?',
+  p => `"${SAPA(p)} kan udah gede… coba yang ini, dong."`,
+];
+const HOOK_CUPLIKAN = ['Yang kalah sama anak 8 tahun, angkat tangan', 'Dodo menyerah di detik kelima…', 'Kamu bisa lebih cepat dari Pipit?', 'Tebak: berhasil atau nggak?'];
+const HOOK_TRAILER = ['Tata ketahuan apa?!', 'Dodo nguping, salah paham total', 'Kenapa Tata pucat membaca halaman ini?', 'Rahasia di balik toko ini bikin Dodo merinding'];
+const pilihDari = (arr, d) => arr[Math.abs(diffDays('2026-01-01', d)) % arr.length];
 
 // ---------- novel ----------
 function novelPada(d) {
@@ -91,7 +102,7 @@ function kartuPipit(d, label) {
   const pemain = ep % 2 ? 'Dodo' : 'Tata';
   const isi = `Pipit menantang ${pemain} dengan satu soal dari ${k.produk}; ${pemain} kewalahan dengan lucu; slide akhir menampilkan soal asli dan mengajak pembaca menjawab`;
   const brief = baseBrief({ segmen: 'komik', peran: 'jembatan', sisi: 'pipit', kampanye: k.nama, tujuan: `Memperkenalkan ${k.produk} lewat tantangan Pipit (episode ${ep}).`, produk: { nama: k.produk, harga: k.harga || '', tautan: k.tautan || '' },
-    tampilkan: `satu soal/halaman dari ${k.produk}`, pola: 'P-01 Produk sebagai tantangan', format: 'carousel', episode: [{ no: String(ep), tanggal: d, hook: '', isi, format: 'carousel' }],
+    tampilkan: `satu soal/halaman dari ${k.produk}`, pola: 'P-01 Produk sebagai tantangan', format: 'carousel', episode: [{ no: String(ep), tanggal: d, hook: pilihDari(HOOK_PIPIT, d)(pemain), isi, format: 'carousel' }],
     cta: `Bisa jawab? Tulis di komentar. Komen ${k.kataKunci || 'KODE'}, aku kirim lembar lengkapnya.`, kataKunci: k.kataKunci || '', kodePromo: k.kodePromo || '', caraAjakan: 'dm', jam: LANE.A, ukur: UKUR.jembatan, hindari: 'menampilkan kunci jawaban; CTA "link di bio" umum' });
   return { jenis: 'pipit', lane: 'A', studio: 'kos', judul: `Carousel tantangan Pipit · ${k.produk}`, isi, format: 'carousel', brief };
 }
@@ -106,11 +117,12 @@ function hitungEpisode(k, d) {
 
 function kartuHiburan(d) {
   const m = momenDekat(d, 'kos');
-  const idx = Math.abs(diffDays('2026-01-01', d)) % TEMA_KOS.length;
-  const tema = m ? `${m.nama}${m.ide ? ': ' + m.ide : ''}` : TEMA_KOS[idx];
+  const pil = pilihDari(TEMA_KOS, d);
+  const tema = m ? `${m.nama}${m.ide ? ': ' + m.ide : ''}` : pil[0];
+  const hookH = m ? (m.ide || `${m.nama} versi anak kos`) : pil[1];
   const isi = `${tema}. Situasi relatable anak kos, tanpa produk; tutup dengan "Kamu tim siapa?" atau ajakan menandai teman`;
   const brief = baseBrief({ segmen: 'komik', peran: 'hiburan', sisi: 'kos', kampanye: m ? m.nama : 'Hiburan Tanggal Tua', tujuan: 'Menjangkau dewasa muda yang belum mengikuti akun.', pola: 'P-03 Tanggal tua relatable', format: 'reels',
-    episode: [{ no: '1', tanggal: d, hook: '', isi, format: 'reels' }], cta: 'Tag temanmu yang kayak Dodo. / Kamu tim siapa?', kataKunci: '', kodePromo: '', caraAjakan: '', jam: LANE.B, ukur: UKUR.hiburan, hindari: 'menyisipkan produk; merek nyata' });
+    episode: [{ no: '1', tanggal: d, hook: hookH, isi, format: 'reels' }], cta: 'Tag temanmu yang kayak Dodo. / Kamu tim siapa?', kataKunci: '', kodePromo: '', caraAjakan: '', jam: LANE.B, ukur: UKUR.hiburan, hindari: 'menyisipkan produk; merek nyata' });
   return { jenis: 'hiburan', lane: 'B', studio: 'kos', judul: `Reels hiburan · ${tema.split(':')[0]}`, isi, format: 'reels', brief };
 }
 
@@ -119,7 +131,7 @@ function kartuCuplikan(d, lane, sumber) {
   const judulRef = ref ? (ref.brief?.produk?.nama ? `carousel ${ref.brief.produk.nama}` : ref.brief?.novel?.judul ? `trailer ${ref.brief.novel.judul}` : ref.judul) : 'carousel terakhir';
   const isi = `Rakit Reels cuplikan (15–20 detik) dari ${judulRef} di dashboard komik, tanpa gambar baru. Hook teks, sampul, dan penutup wajib beda dari carousel; penutup: "versi lengkapnya ada di postingan"`;
   const b = ref?.brief ? JSON.parse(JSON.stringify(ref.brief)) : baseBrief({ segmen: 'komik', peran: 'jembatan', sisi: lane === 'A' ? 'pipit' : 'kos' });
-  b.id = 'BARU'; b.format = 'reels'; b.tujuan = `Reels cuplikan dari ${judulRef}.`; b.episode = [{ no: '1', tanggal: d, hook: '', isi, format: 'reels' }]; b.jam = LANE[lane];
+  b.id = 'BARU'; b.format = 'reels'; b.tujuan = `Reels cuplikan dari ${judulRef}.`; b.episode = [{ no: '1', tanggal: d, hook: lane === 'A' ? pilihDari(HOOK_CUPLIKAN, d) : pilihDari(HOOK_TRAILER, addDays(d, 1)), isi, format: 'reels' }]; b.jam = LANE[lane];
   if (b.segmen === 'novel') { b.segmen = 'komik'; }
   b.sumberTrailer = '';
   return { jenis: lane === 'A' ? 'cuplikan' : 'trailer-reels', lane, studio: 'kos', judul: `Reels cuplikan dari ${judulRef}`, isi, format: 'reels', brief: b, ringan: true };
@@ -137,7 +149,7 @@ function kartuTrailer(d) {
     cta: '-', kataKunci: kw, kodePromo: '', caraAjakan: '', jam: '', ukur: '-', hindari: 'bocoran setelah bab 3' });
   const isi = `Dodo atau Tata terseret ke konflik ${n.judul} (mis. salah paham saat menguping). Bahan dari paket trailer Novela Studio. Penutup: pertanyaan yang terjawab di bab 2–3${luncur ? `; sebut mulai ${fmtTglPendek(n.tanggalAcuan)}` : ''}`;
   const B = baseBrief({ segmen: 'komik', peran: 'jembatan', sisi: 'kos', kampanye: `Novel ${n.judul}`, tujuan: luncur ? `Trailer peluncuran ${n.judul}.` : `Trailer ${n.judul} untuk menarik pembaca ke bab 1–3 gratis.`, novel: nv, novelId: kw, batasBab: '3',
-    pola: 'P-02 Komik sebagai trailer', format: 'carousel', episode: [{ no: '1', tanggal: d, hook: '', isi, format: 'carousel' }], cta: `Penasaran? Bab 1–3 gratis. Komen ${kw}, aku kirim tautannya.`, kataKunci: kw, kodePromo: '', caraAjakan: 'dm', jam: LANE.B, ukur: UKUR.jembatan,
+    pola: 'P-02 Komik sebagai trailer', format: 'carousel', episode: [{ no: '1', tanggal: d, hook: pilihDari(HOOK_TRAILER, d), isi, format: 'carousel' }], cta: `Penasaran? Bab 1–3 gratis. Komen ${kw}, aku kirim tautannya.`, kataKunci: kw, kodePromo: '', caraAjakan: 'dm', jam: LANE.B, ukur: UKUR.jembatan,
     hindari: 'bocoran setelah bab 3', sumberTrailer: '<tempel di sini blok TRAILER-NOVEL dari Novela Studio>' });
   return { jenis: 'trailer', lane: 'B', studio: 'novela+kos', judul: `Trailer komik · ${n.judul}${luncur ? ' (peluncuran)' : ''}`, isi, format: 'carousel', briefA: A, brief: B, duaLangkah: true };
 }
@@ -149,7 +161,7 @@ function kartuOpsional(d) {
   const isGame = !!game;
   const isi = isGame ? `Rekam layar permainan ${pk.produk} 10–20 detik (tangan anak tanpa wajah/nama/suara); teks hook di bingkai pertama; caption dari menu Promosi Pabrik Main` : `Soal kilat: satu soal dari ${pk?.produk || 'worksheet'} + hitungan mundur 5 detik, tangan mengerjakan lembar cetak`;
   const brief = baseBrief({ segmen: isGame ? 'main' : 'lembar', peran: 'jembatan', sisi: 'pipit', kampanye: pk?.nama || 'Konten opsional', tujuan: 'Demo produk dalam video asli (opsional).', produk: pk ? { nama: pk.produk, harga: pk.harga || '', tautan: pk.tautan || '' } : null,
-    pola: isGame ? 'P-04 Demo gameplay' : 'P-05 Soal kilat', format: 'reels', episode: [{ no: '1', tanggal: d, hook: '', isi, format: 'reels' }], cta: pk?.kataKunci ? `Komen ${pk.kataKunci}, aku kirim tautannya.` : '', kataKunci: pk?.kataKunci || '', kodePromo: pk?.kodePromo || '', caraAjakan: pk?.kataKunci ? 'dm' : '', jam: LANE.A, ukur: UKUR.jembatan, hindari: 'wajah, nama, seragam, atau suara anak' });
+    pola: isGame ? 'P-04 Demo gameplay' : 'P-05 Soal kilat', format: 'reels', episode: [{ no: '1', tanggal: d, hook: isGame ? 'Main 15 detik: tebak ini level berapa?' : 'Bisa jawab dalam 5 detik?', isi, format: 'reels' }], cta: pk?.kataKunci ? `Komen ${pk.kataKunci}, aku kirim tautannya.` : '', kataKunci: pk?.kataKunci || '', kodePromo: pk?.kodePromo || '', caraAjakan: pk?.kataKunci ? 'dm' : '', jam: LANE.A, ukur: UKUR.jembatan, hindari: 'wajah, nama, seragam, atau suara anak' });
   return { jenis: 'opsional', lane: 'A', studio: 'video', judul: isGame ? `Opsional · Demo game ${pk.produk}` : `Opsional · Soal kilat ${pk?.produk || ''}`, isi, format: 'reels', brief, opsional: true };
 }
 
@@ -247,7 +259,14 @@ export function nomorKartu(key, suffix = '') {
 }
 
 export function teksBrief(c, which = 'utama') {
-  if (c.manual) return briefToText(c.manual.brief);
+  if (c.manual) {
+    // satu brief per hari: hanya episode di tanggal kartu ini
+    const b = JSON.parse(JSON.stringify(c.manual.brief));
+    b.episode = b.episode.filter(e => e.tanggal === c.tanggal);
+    const f = new Set(b.episode.flatMap(e => String(e.format || '').split(';').map(x => x.trim()).filter(Boolean)));
+    if (f.size) b.format = [...f].join('; ');
+    return briefToText(b);
+  }
   const src = which === 'A' ? c.briefA : c.brief;
   const id = nomorKartu(c.key, c.duaLangkah ? (which === 'A' ? 'A' : 'B') : '');
   const b = JSON.parse(JSON.stringify(src));

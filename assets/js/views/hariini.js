@@ -1,9 +1,9 @@
-import { getState, update, idBase } from '../store.js?v=2';
-import { kartuHari, teksBrief, cekBrief, setStatus, statusOf, idOf, LANE } from '../planner.js?v=2';
-import { promptGemini } from './data.js?v=2';
-import { findBlocks, parseLapor, METRIK_LAPOR } from '../blocks.js?v=2';
-import { esc, copyText, today, addDays, diffDays, fmtTgl, toast, HARI, weekdayIdx, mondayOf } from '../util.js?v=2';
-import { modal } from '../ui.js?v=2';
+import { getState, update, idBase } from '../store.js?v=3';
+import { kartuHari, teksBrief, cekBrief, setStatus, statusOf, idOf, LANE } from '../planner.js?v=3';
+import { promptGemini } from './data.js?v=3';
+import { findBlocks, parseLapor, METRIK_LAPOR } from '../blocks.js?v=3';
+import { esc, copyText, today, addDays, diffDays, fmtTgl, toast, HARI, weekdayIdx, mondayOf } from '../util.js?v=3';
+import { modal } from '../ui.js?v=3';
 
 let hari = null;
 

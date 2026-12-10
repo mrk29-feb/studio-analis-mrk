@@ -1,8 +1,8 @@
-import { getState, update } from '../store.js?v=2';
-import { kartuHari, statusOf, idOf } from '../planner.js?v=2';
-import { findBlocks, parseRencana } from '../blocks.js?v=2';
-import { esc, today, addDays, mondayOf, fmtTgl, fmtTglPendek, HARI, toast } from '../util.js?v=2';
-import { modal } from '../ui.js?v=2';
+import { getState, update } from '../store.js?v=3';
+import { kartuHari, statusOf, idOf } from '../planner.js?v=3';
+import { findBlocks, parseRencana } from '../blocks.js?v=3';
+import { esc, today, addDays, mondayOf, fmtTgl, fmtTglPendek, HARI, toast } from '../util.js?v=3';
+import { modal } from '../ui.js?v=3';
 
 let mulai = null;
 

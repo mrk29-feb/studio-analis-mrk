@@ -1,7 +1,7 @@
-import { getState, update } from '../store.js?v=2';
-import { previewBlocks, simpanBlocks } from '../importer.js?v=2';
-import { esc, copyText, today, addDays, diffDays, fmtTgl, toast, uid, HARI_PENDEK, weekdayIdx } from '../util.js?v=2';
-import { modal, confirmBox, subTabs } from '../ui.js?v=2';
+import { getState, update } from '../store.js?v=3';
+import { previewBlocks, simpanBlocks } from '../importer.js?v=3';
+import { esc, copyText, today, addDays, diffDays, fmtTgl, toast, uid, HARI_PENDEK, weekdayIdx } from '../util.js?v=3';
+import { modal, confirmBox, subTabs } from '../ui.js?v=3';
 
 let sub = 'momen';
 let rentang = 45;

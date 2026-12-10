@@ -1,7 +1,7 @@
 // Penyimpanan: semua data hanya di browser (localStorage) + cadangan JSON.
 // Tidak ada data bisnis yang masuk ke repo.
-import { seedState } from './seed.js?v=2';
-import { today, addDays, mondayOf, diffDays, iso, parseIso } from './util.js?v=2';
+import { seedState } from './seed.js?v=3';
+import { today, addDays, mondayOf, diffDays, iso, parseIso } from './util.js?v=3';
 
 const KEY = 'studio-analis-mrk:data';
 const PASS = 'studio-analis-mrk:pass';
@@ -53,6 +53,8 @@ function migrate(s) {
     for (const b of s.briefs) if (b.segmen === 'novel' && b.peran === 'jualan' && b.novelId === 'KOTABARU' && /^006/.test(b.id)) b.status = 'batal';
     s.versiApp = 2;
   }
+  const HOOK_GANTI = { '001|1': 'Pak RT sudah sampai duluan. Kamu bisa?', '001|2': 'Kalah cepat sama anak 8 tahun…', '001|3': 'Siapa juara ronde terakhir?', '003|1': 'Kejutan kecil buat Ibu, dibantu Om Dodo' };
+  for (const b of s.briefs) for (const e of b.episode || []) if (/^Hook Reels berbeda/.test(e.hook || '')) e.hook = HOOK_GANTI[`${idBase(b.id)}|${e.no}`] || 'Versi 15 detik: tebak ending-nya';
   for (const b of s.briefs) if (b.novelId === 'KOTABARU' && b.novel && !b.novel.tautan) b.novel.tautan = 'https://karyakarsa.com/bylia';
 }
 

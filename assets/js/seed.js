@@ -1,5 +1,5 @@
 // Data awal dari Ruang Analis (10 Des 2026): brief aktif, pola, kampanye, data dasar, momen.
-import { findBlocks, parseBrief, parseDataIG, parseDataKK, parsePola } from './blocks.js?v=2';
+import { findBlocks, parseBrief, parseDataIG, parseDataKK, parsePola } from './blocks.js?v=3';
 
 const BRIEF_AWAL = `
 ===BRIEF-INTEL v1.4===
@@ -15,11 +15,11 @@ TAMPILKAN: Misi Libur Pipit — labirin (Ep1), cari kata (Ep2), berhitung (Ep3)
 POLA: P-01 Produk sebagai tantangan
 FORMAT: carousel; reels
 EPISODE: 1 | 2026-12-12 | Pipit: "Om Dodo, cariin Pak RT di sini, dong!" | Dodo tersesat di labirin "Mencari Pak RT", Pak RT malah sudah di ujung | carousel
-EPISODE: 1 | 2026-12-13 | Hook Reels berbeda dari slide 1 | Cuplikan Ep1, penutup "soalnya ada di postingan" | reels
+EPISODE: 1 | 2026-12-13 | Pak RT sudah sampai duluan. Kamu bisa? | Cuplikan Ep1, penutup "soalnya ada di postingan" | reels
 EPISODE: 2 | 2026-12-15 | Pipit menantang Tata: "Kak, katanya pinter?" | Tata percaya diri, kalah cepat dari Pipit di cari kata | carousel
-EPISODE: 2 | 2026-12-16 | Hook Reels berbeda dari slide 1 | Cuplikan Ep2 | reels
+EPISODE: 2 | 2026-12-16 | Kalah cepat sama anak 8 tahun… | Cuplikan Ep2 | reels
 EPISODE: 3 | 2026-12-18 | "Ronde terakhir: Dodo vs Tata vs Pipit" | Lomba berhitung, Pak RT jadi juri, Pipit menang | carousel
-EPISODE: 3 | 2026-12-19 | Hook Reels berbeda dari slide 1 | Cuplikan Ep3 | reels
+EPISODE: 3 | 2026-12-19 | Siapa juara ronde terakhir? | Cuplikan Ep3 | reels
 CTA: Bisa selesaikan? Jawab di komentar. Komen LIBUR, aku kirim 14 misi lengkapnya.
 KATA_KUNCI: LIBUR
 KODE_PROMO: LIBUR
@@ -68,7 +68,7 @@ TAMPILKAN: lembar kartu/hadiah dari Paket Hari Ibu
 POLA: P-01 Produk sebagai tantangan (versi emosional)
 FORMAT: carousel; reels
 EPISODE: 1 | 2026-12-20 | Pipit berbisik ke Dodo: "Om, bantuin rahasia buat Ibu, ya" | Dodo dan Tata membantu Pipit membuat kartu dari lembar paket; Bu Sigap menerimanya dengan hangat | carousel
-EPISODE: 1 | 2026-12-21 | Hook Reels berbeda dari slide 1 | Cuplikan, penutup "lembarnya ada di postingan" | reels
+EPISODE: 1 | 2026-12-21 | Kejutan kecil buat Ibu, dibantu Om Dodo | Cuplikan, penutup "lembarnya ada di postingan" | reels
 CTA: Komen IBU, aku kirim lembarnya.
 KATA_KUNCI: IBU
 KODE_PROMO: IBU

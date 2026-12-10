@@ -1,8 +1,8 @@
-import { getState, update } from '../store.js?v=2';
-import { saranPola, kpiPeriode, tahapTerlemah, periodeAktif, baselineIG, liniProduk } from '../metrics.js?v=2';
-import { polaToText } from '../blocks.js?v=2';
-import { esc, copyText, uid, fmtTgl, today, diffDays, toast, HARI } from '../util.js?v=2';
-import { modal, confirmBox, subTabs } from '../ui.js?v=2';
+import { getState, update } from '../store.js?v=3';
+import { saranPola, kpiPeriode, tahapTerlemah, periodeAktif, baselineIG, liniProduk } from '../metrics.js?v=3';
+import { polaToText } from '../blocks.js?v=3';
+import { esc, copyText, uid, fmtTgl, today, diffDays, toast, HARI } from '../util.js?v=3';
+import { modal, confirmBox, subTabs } from '../ui.js?v=3';
 
 // Taktik promosi per tahap corong (bahan strategi, bukan evaluasi)
 export const TAKTIK = {
