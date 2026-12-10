@@ -190,6 +190,12 @@ export function validateBrief(b) {
   if (b.peran === 'hiburan' && b.produk) warn.push('Brief hiburan sebaiknya tanpa PRODUK.');
   if (b.segmen === 'novel' && !b.novelId) warn.push('Segmen novel butuh NOVEL_ID.');
   if (/\bsudut-lain\b/.test(b.format)) warn.push('Gunakan reels-sudut, bukan sudut-lain.');
+  // aturan bersama dengan Novela Studio & Kos Tanggal Tua Studio
+  if (b.batasBab && !/^\d+$/.test(String(b.batasBab).trim())) err.push('BATAS_BAB harus angka.');
+  const fmtSet = new Set(String(b.format || '').split(';').map(x => x.trim()).filter(Boolean));
+  b.episode.forEach((e, i) => { for (const f of String(e.format || '').split(';').map(x => x.trim()).filter(Boolean)) if (!fmtSet.has(f)) err.push(`EPISODE ${i + 1}: format "${f}" tidak ada di kolom FORMAT.`); });
+  if (b.segmen === 'novel' && b.statusNovel === 'tayang' && !b.novel?.tautan) err.push('Novel berstatus tayang wajib punya tautan di kolom NOVEL.');
+  if (b.segmen === 'novel' && b.peran === 'jualan' && !b.novel?.tautan) err.push('Peran jualan (novel) wajib punya tautan di kolom NOVEL.');
   return { err, warn };
 }
 

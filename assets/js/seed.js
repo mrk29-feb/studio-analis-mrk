@@ -143,7 +143,7 @@ NOVEL: Menghitung Pulang di Kotabaru | KaryaKarsa | -
 NOVEL_ID: KOTABARU
 STATUS_NOVEL: tayang
 BAB_SUMBER: 6-10
-BATAS_BAB: bab yang terbit hari itu
+BATAS_BAB: 9
 POLA: -
 FORMAT: story; threads
 EPISODE: 1 | 2026-12-10 | Kutipan cliffhanger bab 6 | Rilis bab 6 + Story + Threads | story; threads
