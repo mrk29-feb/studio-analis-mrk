@@ -1,7 +1,7 @@
 // Penyimpanan: semua data hanya di browser (localStorage) + cadangan JSON.
 // Tidak ada data bisnis yang masuk ke repo.
-import { seedState } from './seed.js';
-import { today, addDays, mondayOf, diffDays, iso, parseIso } from './util.js';
+import { seedState } from './seed.js?v=2';
+import { today, addDays, mondayOf, diffDays, iso, parseIso } from './util.js?v=2';
 
 const KEY = 'studio-analis-mrk:data';
 const PASS = 'studio-analis-mrk:pass';
@@ -39,6 +39,21 @@ function migrate(s) {
   s.data = s.data || { ig: [], lynk: [], kk: [] };
   s.produkLini = s.produkLini || [];
   s.catatanSesi = s.catatanSesi || [];
+  s.kartu = s.kartu || {};
+  s.rencana = s.rencana || {};
+  if (!s.config.plan) {
+    // v2: rencana otomatis. Brief harian novel lama (seri 006) diambil alih kartu otomatis.
+    s.config.plan = {
+      novel: [
+        { novelId: 'KOTABARU', judul: 'Menghitung Pulang di Kotabaru', tautan: 'https://karyakarsa.com/bylia', jumlahBab: 10, babAcuan: 6, tanggalAcuan: '2026-12-10', gratis: 3 },
+        { novelId: 'SURATHUJAN', judul: 'Surat Hujan di Toko Pijar', tautan: 'https://karyakarsa.com/bylia', jumlahBab: 20, babAcuan: 3, tanggalAcuan: '2026-12-19', gratis: 3 },
+      ],
+      saluran: { carousel: true, reels: true, story: true, threads: true, tiktok: false, facebook: false },
+    };
+    for (const b of s.briefs) if (b.segmen === 'novel' && b.peran === 'jualan' && b.novelId === 'KOTABARU' && /^006/.test(b.id)) b.status = 'batal';
+    s.versiApp = 2;
+  }
+  for (const b of s.briefs) if (b.novelId === 'KOTABARU' && b.novel && !b.novel.tautan) b.novel.tautan = 'https://karyakarsa.com/bylia';
 }
 
 // ---------- kata sandi (gerbang sederhana; bukan pengaman sungguhan) ----------

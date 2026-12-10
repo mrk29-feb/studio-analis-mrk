@@ -1,7 +1,7 @@
 // Mesin hitung: corong per periode, tahap terlemah, statistik pola, catatan otomatis.
-import { getState, periodeList, periodeHari, idBase, semuaItem, periodeOf } from './store.js';
-import { diffDays, addDays, today, ratio } from './util.js';
-import { polaKode } from './blocks.js';
+import { getState, periodeList, periodeHari, idBase, semuaItem, periodeOf } from './store.js?v=2';
+import { diffDays, addDays, today, ratio } from './util.js?v=2';
+import { polaKode } from './blocks.js?v=2';
 
 export const TAHAP = [
   { key: 'jangkauan', nama: 'Terjangkau', kpi: 'jangkauanHari', satuan: 'akun/hari' },

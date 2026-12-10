@@ -1,41 +1,58 @@
-import { getState, update, setPassword, resetAll } from '../store.js';
-import { liniProduk } from '../metrics.js';
-import { esc, toast } from '../util.js';
-import { modal, confirmBox } from '../ui.js';
+import { getState, update, setPassword, resetAll, exportJson, importJson } from '../store.js?v=2';
+import { liniProduk } from '../metrics.js?v=2';
+import { formKampanye } from './strategi.js?v=2';
+import { esc, toast, today, diffDays, fmtTgl, addDays, download } from '../util.js?v=2';
+import { modal, confirmBox } from '../ui.js?v=2';
 
 export function render(el, ctx) {
   const s = getState();
+  const plan = s.config.plan;
   const t = s.config.target;
-  el.innerHTML = `<div class="sec-head"><div><h1>Pengaturan</h1></div></div>
-  <div class="grid g2">
-    <div class="card"><h3>Target corong</h3><p class="small muted">Target arah, bukan target pendapatan. Disesuaikan setelah dua minggu data.</p><div class="form-grid">
-      <label class="f">Akun terjangkau per 30 hari<input data-t="jangkauan30" value="${t.jangkauan30}"></label>
-      <label class="f">Akun berinteraksi per 30 hari<input data-t="akun30" value="${t.akun30}"></label>
-      <label class="f">Klik ÷ kunjungan profil (%)<input data-t="klikPerProfil" data-pct value="${t.klikPerProfil * 100}"></label>
-      <label class="f">Beli ÷ kunjungan lynk (%)<input data-t="beliPerKunjungan" data-pct value="${t.beliPerKunjungan * 100}"></label>
-      <label class="f">Novel bab 1→2 (%)<input data-t="bab12" data-pct value="${t.bab12 * 100}"></label>
-      <label class="f">Komentar kata kunci per posting jembatan<input data-t="komentarKataKunci" value="${t.komentarKataKunci}"></label></div></div>
-    <div class="card"><h3>Umum</h3><div class="form-grid">
-      <label class="f">Tanggal mulai Periode 0<input type="date" id="pm" value="${esc(s.config.periodeMulai)}"></label>
-      <label class="f">Novel aktif (NOVEL_ID)<input id="na" value="${esc(s.config.novelAktif || '')}"></label>
-      <label class="f full">Platform (pisahkan koma) — tambah YouTube dll. di sini<input id="pl" value="${esc(s.config.platform.join(', '))}"></label>
-      <label class="f full">Lini penjualan (pisahkan koma)<input id="ln" value="${esc(s.config.lini.join(', '))}"></label></div>
-      <div class="row" style="margin-top:10px"><button class="btn primary" id="sv">Simpan</button></div></div>
-  </div>
-  <div class="card" style="margin-top:14px"><h3>Pengelompokan produk ke lini</h3><p class="small muted">Nama produk lynk dicocokkan ke pola (kata dipisah <code>|</code>, tidak peka huruf besar). Yang tidak cocok masuk <b>resale</b>.</p>
-    <table class="t" id="pl-t"><tr><th>Pola nama produk</th><th>Lini</th><th></th></tr>${s.produkLini.map((r, i) => `<tr><td><input data-pl="${i}" data-k="pola" value="${esc(r.pola)}"></td><td><select data-pl="${i}" data-k="lini">${s.config.lini.map(l => `<option ${r.lini === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></td><td><button class="btn small ghost" data-rm="${i}">Hapus</button></td></tr>`).join('')}</table>
-    <div class="row" style="margin-top:8px"><button class="btn small" id="add-pl">+ Aturan</button></div>
-    ${s.katalogLynk?.length ? `<details class="box" style="margin-top:10px"><summary>Uji terhadap katalog lynk (${s.katalogLynk.length} produk)</summary><table class="t">${s.katalogLynk.map(p => `<tr><td>${esc(p.nama)}</td><td>${esc(liniProduk(p.nama))}</td></tr>`).join('')}</table></details>` : ''}</div>
+  const sal = plan.saluran;
+  const t0 = today();
+  const produk = s.kampanye.filter(k => k.produk && liniProduk(k.produk) !== 'novel');
+  el.innerHTML = `<div class="sec-head"><div><h1>Pengaturan</h1><div class="muted">Diisi sekali; rencana harian disusun otomatis dari sini.</div></div></div>
+  <div class="card"><div class="row between"><h3>Novel (urutan rilis)</h3><button class="btn small" id="add-nv">+ Novel</button></div>
+    <p class="small muted">Isi bab terakhir yang sudah rilis dan tanggalnya. Dashboard menghitung sendiri bab berikutnya (rilis setiap hari), hari tamat, dan hitung mundur novel berikutnya.</p>
+    <div class="tbl-wrap"><table class="t"><tr><th>Judul</th><th>Kode</th><th>Tautan KaryaKarsa</th><th class="num">Jumlah bab</th><th class="num">Bab gratis</th><th class="num">Bab acuan</th><th>Tanggal bab acuan rilis</th><th>Tamat</th><th></th></tr>
+    ${plan.novel.map((n, i) => `<tr><td><input data-n="${i}" data-k="judul" value="${esc(n.judul)}"></td><td><input data-n="${i}" data-k="novelId" value="${esc(n.novelId)}" style="width:120px"></td><td><input data-n="${i}" data-k="tautan" value="${esc(n.tautan)}"></td>
+      <td><input data-n="${i}" data-k="jumlahBab" value="${n.jumlahBab}" style="width:64px"></td><td><input data-n="${i}" data-k="gratis" value="${n.gratis}" style="width:64px"></td><td><input data-n="${i}" data-k="babAcuan" value="${n.babAcuan}" style="width:64px"></td>
+      <td><input type="date" data-n="${i}" data-k="tanggalAcuan" value="${esc(n.tanggalAcuan)}"></td><td class="small">${fmtTgl(addDays(n.tanggalAcuan, n.jumlahBab - n.babAcuan))}</td><td><button class="btn small ghost" data-rm="${i}">Hapus</button></td></tr>`).join('')}</table></div>
+    <p class="tiny muted">Contoh: Kotabaru bab acuan 6 rilis 10 Des → 11 Des bab 7. Novel baru: bab acuan = bab gratis terakhir (3) pada tanggal peluncuran, karena bab 1–3 rilis bersamaan.</p></div>
+
+  <div class="card" style="margin-top:14px"><div class="row between"><h3>Produk yang dipromosikan</h3><button class="btn small" id="add-pr">+ Produk</button></div>
+    <p class="small muted">Carousel Pipit otomatis mempromosikan produk yang aktif di tanggal itu (yang periodenya paling pendek diutamakan, mis. Hari Ibu di atas Libur Sekolah).</p>
+    <table class="t"><tr><th>Produk</th><th>Periode</th><th>Kata kunci</th><th>Kode promo</th><th></th></tr>${produk.map(k => `<tr><td><b>${esc(k.produk)}</b> ${esc(k.harga || '')}<div class="tiny muted">${esc(k.nama)}${k.tautan ? '' : ' · <span style="color:var(--red)">tautan belum diisi</span>'}</div></td><td class="small">${fmtTgl(k.mulai)} – ${fmtTgl(k.akhir)}${diffDays(k.mulai, t0) >= 0 && diffDays(t0, k.akhir) >= 0 ? ' <span class="chip ok">aktif</span>' : ''}</td><td>${esc(k.kataKunci || '-')}</td><td>${esc(k.kodePromo || '-')}</td><td><button class="btn small" data-ed="${k.id}">Ubah</button></td></tr>`).join('')}</table></div>
+
   <div class="grid g2" style="margin-top:14px">
-    <div class="card"><h3>Kata sandi</h3><div class="row"><input type="password" id="pw" placeholder="Kata sandi baru" style="max-width:240px"><button class="btn" id="pw-sv">Ganti</button></div></div>
-    <div class="card"><h3>Atur ulang</h3><p class="small muted">Menghapus semua data di browser ini dan kembali ke data awal 10 Des. Unduh cadangan dulu.</p><button class="btn danger" id="rs">Atur ulang data</button></div>
+    <div class="card"><h3>Saluran</h3><div class="stack">${[['carousel', 'IG feed (carousel)'], ['reels', 'IG Reels'], ['story', 'IG Story'], ['threads', 'Threads'], ['tiktok', 'TikTok (unggah ulang Reels)'], ['facebook', 'Facebook Pro (bagikan Reels)']].map(([k, l]) => `<label class="row small"><input type="checkbox" data-sal="${k}" style="width:auto" ${sal[k] ? 'checked' : ''}> ${l}</label>`).join('')}</div></div>
+    <div class="card"><h3>Ritme</h3><select id="mode"><option value="penuh" ${(s.config.ritmeMode || 'penuh') === 'penuh' ? 'selected' : ''}>Penuh: Reels setiap hari, carousel 3×/minggu</option><option value="minimum" ${s.config.ritmeMode === 'minimum' ? 'selected' : ''}>Minimum: 1 hiburan, 1 Pipit, trailer Sabtu, Story harian</option></select>
+      <p class="small muted" style="margin-top:8px">Slot mingguan: Sen hiburan · Sel carousel Pipit · Rab cuplikan · Kam hiburan + opsional demo · Jum carousel Pipit · Sab cuplikan + trailer novel · Min Reels trailer · setiap malam Story/Threads novel.</p></div>
   </div>
-  <p class="small muted" style="margin-top:14px">Studio Analis v1.0 · format blok v1.4 · tanpa AI · data hanya di browser.</p>`;
+
+  <details class="box" style="margin-top:14px"><summary>Lanjutan: target, kelompok produk, kata sandi, cadangan</summary>
+    <div class="grid g2" style="margin-top:10px">
+      <div><h3>Target</h3><div class="form-grid">
+        <label class="f">Akun dijangkau / 30 hari<input data-t="jangkauan30" value="${t.jangkauan30}"></label><label class="f">Akun berinteraksi / 30 hari<input data-t="akun30" value="${t.akun30}"></label>
+        <label class="f">Klik ÷ kunjungan profil (%)<input data-t="klikPerProfil" data-pct value="${t.klikPerProfil * 100}"></label><label class="f">Beli ÷ kunjungan lynk (%)<input data-t="beliPerKunjungan" data-pct value="${t.beliPerKunjungan * 100}"></label>
+        <label class="f">Novel bab 1→2 (%)<input data-t="bab12" data-pct value="${t.bab12 * 100}"></label><label class="f">Komentar kata kunci / posting<input data-t="komentarKataKunci" value="${t.komentarKataKunci}"></label></div></div>
+      <div><h3>Kelompok produk lynk</h3>${s.produkLini.map((r, i) => `<div class="row" style="margin-bottom:6px"><input data-pl="${i}" value="${esc(r.pola)}"><span class="chip">${esc(r.lini)}</span></div>`).join('')}<p class="tiny muted">Selain pola ini dihitung resale.</p>
+        <h3 style="margin-top:12px">Kata sandi</h3><div class="row"><input type="password" id="pw" placeholder="Kata sandi baru" style="max-width:200px"><button class="btn small" id="pw-sv">Ganti</button></div>
+        <h3 style="margin-top:12px">Cadangan</h3><div class="row"><button class="btn small" id="dl">💾 Unduh</button><label class="btn small">⤒ Pulihkan<input type="file" id="up" accept=".json" hidden></label><button class="btn small danger" id="rs">Atur ulang</button></div></div>
+    </div></details>
+  <p class="small muted" style="margin-top:14px">Studio Analis v2.0 · tanpa AI · data hanya di browser ini.</p>`;
+
+  el.querySelectorAll('[data-n]').forEach(i => i.onchange = () => { update(st => { const n = st.config.plan.novel[Number(i.dataset.n)]; const k = i.dataset.k; n[k] = ['jumlahBab', 'gratis', 'babAcuan'].includes(k) ? Number(i.value) : (k === 'novelId' ? i.value.toUpperCase().replace(/\s/g, '') : i.value.trim()); }); toast('Novel disimpan'); ctx.rerender(); });
+  el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => confirmBox('Hapus novel ini dari urutan rilis?', () => { update(st => st.config.plan.novel.splice(Number(b.dataset.rm), 1)); ctx.rerender(); }, 'Hapus'));
+  el.querySelector('#add-nv').onclick = () => { update(st => { const last = st.config.plan.novel[st.config.plan.novel.length - 1]; const mulai = last ? addDays(last.tanggalAcuan, last.jumlahBab - last.babAcuan + 5) : today(); st.config.plan.novel.push({ novelId: 'NOVELBARU', judul: 'Judul novel', tautan: 'https://karyakarsa.com/bylia', jumlahBab: 10, babAcuan: 3, tanggalAcuan: mulai, gratis: 3 }); }); ctx.rerender(); };
+  el.querySelector('#add-pr').onclick = () => formKampanye(null, ctx);
+  el.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => formKampanye(s.kampanye.find(k => k.id === b.dataset.ed), ctx));
+  el.querySelectorAll('[data-sal]').forEach(i => i.onchange = () => { update(st => { st.config.plan.saluran[i.dataset.sal] = i.checked; }); toast('Saluran disimpan'); });
+  el.querySelector('#mode').onchange = e => { update(st => { st.config.ritmeMode = e.target.value; }); toast('Ritme disimpan'); };
   el.querySelectorAll('[data-t]').forEach(i => i.onchange = () => { const v = Number(i.value.replace(',', '.')); if (!Number.isFinite(v)) return; update(st => { st.config.target[i.dataset.t] = i.hasAttribute('data-pct') ? v / 100 : v; }); toast('Target disimpan'); });
-  el.querySelector('#sv').onclick = () => { update(st => { st.config.periodeMulai = el.querySelector('#pm').value || st.config.periodeMulai; st.config.novelAktif = el.querySelector('#na').value.trim().toUpperCase(); st.config.platform = el.querySelector('#pl').value.split(',').map(x => x.trim()).filter(Boolean); st.config.lini = el.querySelector('#ln').value.split(',').map(x => x.trim()).filter(Boolean); }); toast('Pengaturan disimpan'); ctx.rerender(); };
-  el.querySelectorAll('[data-pl]').forEach(i => i.onchange = () => update(st => { st.produkLini[Number(i.dataset.pl)][i.dataset.k] = i.value.trim(); }));
-  el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { update(st => st.produkLini.splice(Number(b.dataset.rm), 1)); ctx.rerender(); });
-  el.querySelector('#add-pl').onclick = () => { update(st => st.produkLini.push({ pola: '', lini: st.config.lini[0] })); ctx.rerender(); };
-  el.querySelector('#pw-sv').onclick = async () => { const v = el.querySelector('#pw').value; if (v.length < 4) { toast('Minimal 4 karakter', 'err'); return; } await setPassword(v); toast('Kata sandi diganti'); el.querySelector('#pw').value = ''; };
-  el.querySelector('#rs').onclick = () => confirmBox('Semua data di browser ini akan dihapus. Yakin?', () => { resetAll(); toast('Data diatur ulang'); ctx.rerender(); }, 'Atur ulang');
+  el.querySelectorAll('[data-pl]').forEach(i => i.onchange = () => update(st => { st.produkLini[Number(i.dataset.pl)].pola = i.value.trim(); }));
+  el.querySelector('#pw-sv').onclick = async () => { const v = el.querySelector('#pw').value; if (v.length < 4) { toast('Minimal 4 karakter', 'err'); return; } await setPassword(v); toast('Kata sandi diganti'); };
+  el.querySelector('#dl').onclick = () => download(`studio-analis-cadangan-${today()}.json`, exportJson());
+  el.querySelector('#up').onchange = async e => { const f = e.target.files[0]; if (!f) return; const text = await f.text(); modal('Pulihkan cadangan', '<p>Semua data di browser ini akan diganti isi file. Lanjutkan?</p>', [{ label: 'Batal' }, { label: 'Pulihkan', cls: 'primary', onClick: () => { try { importJson(text); toast('Dipulihkan'); ctx.rerender(); } catch (err) { toast(err.message, 'err'); } } }]); };
+  el.querySelector('#rs').onclick = () => confirmBox('Semua data di browser ini dihapus dan kembali ke data awal. Yakin?', () => { resetAll(); ctx.rerender(); }, 'Atur ulang');
 }

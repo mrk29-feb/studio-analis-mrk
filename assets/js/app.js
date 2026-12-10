@@ -1,26 +1,33 @@
-import { load, hasPassword, setPassword, checkPassword, isUnlocked, lock, exportJson, onChange } from './store.js';
-import { $, download, today } from './util.js';
-import * as rapor from './views/rapor.js';
-import * as strategi from './views/strategi.js';
-import * as kalender from './views/kalender.js';
-import * as data from './views/data.js';
-import * as analisis from './views/analisis.js';
-import * as tren from './views/tren.js';
-import * as ekspor from './views/ekspor.js';
-import * as pengaturan from './views/pengaturan.js';
+import { load, hasPassword, setPassword, checkPassword, isUnlocked, lock, exportJson, onChange } from './store.js?v=2';
+import { $, download, today } from './util.js?v=2';
+import * as rapor from './views/rapor.js?v=2';
+import * as strategi from './views/strategi.js?v=2';
+import * as kalender from './views/kalender.js?v=2';
+import * as data from './views/data.js?v=2';
+import * as analisis from './views/analisis.js?v=2';
+import * as tren from './views/tren.js?v=2';
+import * as ekspor from './views/ekspor.js?v=2';
+import * as pengaturan from './views/pengaturan.js?v=2';
+import * as hariini from './views/hariini.js?v=2';
+import * as minggu from './views/minggu.js?v=2';
+import * as hasil from './views/hasil.js?v=2';
 
+// menu utama (v2) + halaman lanjutan yang tetap bisa dibuka dari tautan
 const TABS = [
-  ['rapor', '📊 Rapor', rapor],
-  ['strategi', '🎯 Strategi', strategi],
-  ['kalender', '🗓️ Kalender & Brief', kalender],
-  ['data', '📥 Data Masuk', data],
-  ['analisis', '🔬 Analisis', analisis],
-  ['tren', '📡 Radar Tren', tren],
-  ['ekspor', '📤 Ekspor', ekspor],
+  ['hariini', '📋 Hari Ini', hariini],
+  ['minggu', '🗓️ Minggu Ini', minggu],
+  ['hasil', '📊 Hasil', hasil],
   ['pengaturan', '⚙️ Pengaturan', pengaturan],
+  ['analisis', 'Analisis lengkap', analisis, true],
+  ['rapor', 'Rapor', rapor, true],
+  ['strategi', 'Strategi', strategi, true],
+  ['kalender', 'Kalender & Brief', kalender, true],
+  ['data', 'Data Masuk', data, true],
+  ['tren', 'Radar Tren', tren, true],
+  ['ekspor', 'Ekspor', ekspor, true],
 ];
 
-let current = 'rapor';
+let current = 'hariini';
 let params = {};
 
 export function go(tab, p = {}) {
@@ -32,7 +39,8 @@ export function go(tab, p = {}) {
 function render() {
   const nav = $('#nav');
   nav.innerHTML = '';
-  for (const [key, label] of TABS) {
+  for (const [key, label, , hidden] of TABS) {
+    if (hidden && key !== current) continue;
     const b = document.createElement('button');
     b.textContent = label; if (key === current) b.classList.add('on');
     b.onclick = () => go(key);
@@ -40,7 +48,7 @@ function render() {
   }
   const view = $('#view');
   view.innerHTML = '';
-  const mod = TABS.find(t => t[0] === current)?.[2] || rapor;
+  const mod = TABS.find(t => t[0] === current)?.[2] || hariini;
   try { mod.render(view, { go, params, rerender: render }); }
   catch (e) { console.error(e); view.innerHTML = `<div class="note err">Terjadi kesalahan saat menampilkan halaman: ${String(e.message || e)}</div>`; }
   params = {};

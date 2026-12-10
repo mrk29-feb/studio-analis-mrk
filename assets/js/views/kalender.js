@@ -1,8 +1,8 @@
-import { getState, update, semuaItem, laneOf, idBase, idRev, idNum } from '../store.js';
-import { briefToText, validateBrief, laporTemplate, polaKode } from '../blocks.js';
-import { simpanBrief, previewBlocks, simpanBlocks } from '../importer.js';
-import { esc, copyText, today, addDays, mondayOf, diffDays, fmtTgl, fmtTglPendek, HARI, HARI_PENDEK, weekdayIdx, toast, uid } from '../util.js';
-import { modal, confirmBox, subTabs } from '../ui.js';
+import { getState, update, semuaItem, laneOf, idBase, idRev, idNum } from '../store.js?v=2';
+import { briefToText, validateBrief, laporTemplate, polaKode } from '../blocks.js?v=2';
+import { simpanBrief, previewBlocks, simpanBlocks } from '../importer.js?v=2';
+import { esc, copyText, today, addDays, mondayOf, diffDays, fmtTgl, fmtTglPendek, HARI, HARI_PENDEK, weekdayIdx, toast, uid } from '../util.js?v=2';
+import { modal, confirmBox, subTabs } from '../ui.js?v=2';
 
 let sub = 'minggu';
 let mingguMulai = null;

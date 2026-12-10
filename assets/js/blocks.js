@@ -5,7 +5,7 @@ export const FORMAT_VERSI = '1.4';
 
 const AKHIR = {
   'BRIEF-INTEL': 'AKHIR-BRIEF', 'LAPOR-INTEL': 'AKHIR-LAPOR', 'DATA-IG': 'AKHIR-DATA', 'DATA-LYNK': 'AKHIR-DATA',
-  'DATA-KK': 'AKHIR-DATA', 'POLA-INTEL': 'AKHIR-POLA', 'TRAILER-NOVEL': 'AKHIR-TRAILER', 'TREN': 'AKHIR-TREN',
+  'DATA-KK': 'AKHIR-DATA', 'POLA-INTEL': 'AKHIR-POLA', 'TRAILER-NOVEL': 'AKHIR-TRAILER', 'TREN': 'AKHIR-TREN', 'RENCANA-MINGGUAN': 'AKHIR-RENCANA',
 };
 
 // ---------- angka ----------
@@ -362,4 +362,19 @@ export function parseTren(block) {
     }
   }
   return t;
+}
+
+// ---------- RENCANA MINGGUAN (dari chat Ruang Analis) ----------
+export function parseRencana(block) {
+  const r = { minggu: '', fokus: '', catatan: [], kartu: [], lewati: [] };
+  for (const [k, v] of kvLines(block.body)) {
+    const p = pipes(v);
+    if (k === 'MINGGU') r.minggu = dash(v);
+    else if (k === 'FOKUS') r.fokus = dash(v);
+    else if (k === 'CATATAN') { if (dash(v)) r.catatan.push(v); }
+    else if (k === 'KARTU') { if (dash(p[0])) r.kartu.push({ tanggal: p[0], jenis: dash(p[1]).toLowerCase(), hook: dash(p[2]), isi: dash(p[3]) }); }
+    else if (k === 'LEWATI') { if (dash(p[0])) r.lewati.push({ tanggal: p[0], jenis: dash(p[1]).toLowerCase() }); }
+    else if (k === 'TAMBAH') { if (dash(p[0])) r.kartu.push({ tanggal: p[0], jenis: 'tambahan', sisi: dash(p[1]).toLowerCase(), peran: dash(p[2]).toLowerCase() || 'hiburan', format: dash(p[3]) || 'reels', hook: dash(p[4]), isi: dash(p[5]) }); }
+  }
+  return r;
 }

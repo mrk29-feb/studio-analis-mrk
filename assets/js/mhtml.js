@@ -1,6 +1,6 @@
 // Membaca file MHTML (halaman web tersimpan) di browser dan mengenali isinya.
 // Hasil selalu ditampilkan sebagai formulir untuk diperiksa sebelum disimpan.
-import { numId, iso, BULAN } from './util.js';
+import { numId, iso, BULAN } from './util.js?v=2';
 
 function bytesToLatin1(buf) {
   const u8 = new Uint8Array(buf); let s = '';

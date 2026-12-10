@@ -1,8 +1,8 @@
-import { getState, update } from '../store.js';
-import { saranPola, kpiPeriode, tahapTerlemah, periodeAktif, baselineIG, liniProduk } from '../metrics.js';
-import { polaToText } from '../blocks.js';
-import { esc, copyText, uid, fmtTgl, today, diffDays, toast, HARI } from '../util.js';
-import { modal, confirmBox, subTabs } from '../ui.js';
+import { getState, update } from '../store.js?v=2';
+import { saranPola, kpiPeriode, tahapTerlemah, periodeAktif, baselineIG, liniProduk } from '../metrics.js?v=2';
+import { polaToText } from '../blocks.js?v=2';
+import { esc, copyText, uid, fmtTgl, today, diffDays, toast, HARI } from '../util.js?v=2';
+import { modal, confirmBox, subTabs } from '../ui.js?v=2';
 
 // Taktik promosi per tahap corong (bahan strategi, bukan evaluasi)
 export const TAKTIK = {
@@ -100,7 +100,7 @@ function kampanye(box, ctx) {
   box.querySelectorAll('[data-brief]').forEach(b => b.onclick = () => { const k = s.kampanye.find(x => x.id === b.dataset.brief); ctx.go('kalender', { baru: { kampanye: k.nama, sisi: k.sisi, produk: k.produk ? { nama: k.produk, harga: k.harga, tautan: k.tautan } : null, kataKunci: k.kataKunci, kodePromo: k.kodePromo } }); });
 }
 
-function formKampanye(k, ctx) {
+export function formKampanye(k, ctx) {
   const x = k || { id: uid(), nama: '', mulai: today(), akhir: today(), sisi: 'pipit', produk: '', harga: '', tautan: '', penawaran: '', kodePromo: '', kataKunci: '', tahap: 'beli', catatan: '' };
   const body = document.createElement('div');
   body.innerHTML = `<div class="form-grid">
