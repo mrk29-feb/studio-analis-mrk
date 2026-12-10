@@ -1,9 +1,9 @@
-import { getState, update, idBase } from '../store.js?v=3';
-import { kartuHari, teksBrief, cekBrief, setStatus, statusOf, idOf, LANE } from '../planner.js?v=3';
-import { promptGemini } from './data.js?v=3';
-import { findBlocks, parseLapor, METRIK_LAPOR } from '../blocks.js?v=3';
-import { esc, copyText, today, addDays, diffDays, fmtTgl, toast, HARI, weekdayIdx, mondayOf } from '../util.js?v=3';
-import { modal } from '../ui.js?v=3';
+import { getState, update, idBase } from '../store.js?v=4';
+import { kartuHari, teksBrief, cekBrief, setStatus, statusOf, idOf, LANE, pindahkan, kataKunciDari } from '../planner.js?v=4';
+import { promptGemini } from './data.js?v=4';
+import { findBlocks, parseLapor, METRIK_LAPOR } from '../blocks.js?v=4';
+import { esc, copyText, today, addDays, diffDays, fmtTgl, fmtTglPendek, toast, HARI, weekdayIdx, mondayOf, uid } from '../util.js?v=4';
+import { modal } from '../ui.js?v=4';
 
 let hari = null;
 
@@ -22,13 +22,29 @@ export function render(el, ctx) {
   const s = getState();
   const rc = s.rencana[mondayOf(hari)];
   el.innerHTML = `<div class="sec-head"><div><h1>${hari === today() ? 'Hari Ini' : HARI[weekdayIdx(hari)]}</h1><div class="muted">${fmtTgl(hari, true)} · ${cards.filter(c => !c.opsional).length} konten${cards.some(c => c.opsional) ? ' + 1 opsional' : ''}</div></div>
-    <div class="row"><button class="btn small" id="prev">← Kemarin</button>${hari !== today() ? '<button class="btn small" id="now">Hari ini</button>' : ''}<button class="btn small" id="next">Besok →</button></div></div>
+    <div class="row"><button class="btn primary small" id="tambah">+ Tambah konten</button><button class="btn small" id="prev">← Kemarin</button>${hari !== today() ? '<button class="btn small" id="now">Hari ini</button>' : ''}<button class="btn small" id="next">Besok →</button></div></div>
     ${rc ? `<div class="note info" style="margin-bottom:12px"><b>Arahan minggu ini dari Ruang Analis.</b>${rc.fokus ? ` Fokus: ${esc(rc.fokus)}.` : ''}${rc.catatan.length ? `<div class="small">${rc.catatan.map(esc).join('<br>')}</div>` : ''}</div>` : ''}
+    <div id="terlewat"></div>
     <div id="cards" class="stack"></div>
     <div id="menunggu" style="margin-top:22px"></div>`;
   el.querySelector('#prev').onclick = () => { hari = addDays(hari, -1); ctx.rerender(); };
   el.querySelector('#next').onclick = () => { hari = addDays(hari, 1); ctx.rerender(); };
   el.querySelector('#now')?.addEventListener('click', () => { hari = today(); ctx.rerender(); });
+  el.querySelector('#tambah').onclick = () => formTambah(hari, ctx);
+
+  // konten yang terlewat (belum diposting) dalam 7 hari terakhir
+  if (hari === today()) {
+    const lewat = [];
+    const cc = {};
+    for (let i = 1; i <= 7; i++) { const d = addDays(today(), -i); if (diffDays(s.config.periodeMulai, d) < 0) continue; for (const c of kartuHari(d, cc)) if (statusOf(c) === 'rencana' && !c.opsional && c.studio !== 'tugas' && c.jenis !== 'novel') lewat.push(c); }
+    if (lewat.length) {
+      const tw = el.querySelector('#terlewat');
+      tw.innerHTML = `<div class="card" style="margin-bottom:14px;background:var(--amber-soft)"><b>Terlewat (${lewat.length})</b><div class="small muted">Konten hari sebelumnya yang belum diposting. Pindahkan ke hari ini atau lewati.</div><div class="stack" id="tl" style="margin-top:8px"></div></div>`;
+      lewat.forEach(c => { const r = document.createElement('div'); r.className = 'row between'; r.innerHTML = `<div class="small"><b>${esc(c.judul)}</b> · ${fmtTglPendek(c.tanggal)} · ${esc(c.format)}</div><div class="row"><button class="btn small primary">Pindah ke hari ini</button><button class="btn small ghost">Lewati</button></div>`;
+        const [a, b] = r.querySelectorAll('button'); a.onclick = () => { pindahkan(c, today()); toast('Dipindah ke hari ini'); ctx.rerender(); }; b.onclick = () => { setStatus(c, 'lewat'); ctx.rerender(); };
+        tw.querySelector('#tl').appendChild(r); });
+    }
+  }
 
   const box = el.querySelector('#cards');
   if (!cards.length) box.innerHTML = `<div class="empty">Tidak ada konten terjadwal hari ini.</div>`;
@@ -61,7 +77,7 @@ function kartuEl(c, ctx) {
   const chip = { rencana: 'rencana', terbit: 'terbit', dilapor: 'dilapor', lewat: 'batal', diproduksi: 'diproduksi' }[st] || 'rencana';
   const labelSt = { rencana: 'belum', terbit: 'sudah diposting', dilapor: 'hasil tercatat', lewat: 'dilewati', diproduksi: 'diproduksi' }[st] || st;
   el.innerHTML = `<div class="row between"><div class="small muted">${esc(LANE_LABEL[c.lane] || '')} · ${esc(c.format)}${c.opsional ? ' · <b>opsional</b>' : ''}</div><span class="chip ${chip}">${esc(labelSt)}</span></div>
-    <h3 style="margin:6px 0 4px">${esc(c.judul)}</h3>
+    <h3 style="margin:6px 0 4px">${esc(c.judul)}</h3>${c.dipindahDari ? `<div class="tiny muted">dipindah dari ${fmtTglPendek(c.dipindahDari)}</div>` : ''}
     <div class="small">${esc(c.isi || '')}</div>
     ${c.arahan ? `<div class="note info small" style="margin-top:6px">Arahan Ruang Analis${c.arahan.hook ? `: hook "${esc(c.arahan.hook)}"` : ''}</div>` : ''}
     ${c.kosong ? `<div class="note warn small" style="margin-top:6px">${esc(c.isi)}</div>` : ''}
@@ -81,6 +97,12 @@ function kartuEl(c, ctx) {
   if (st === 'terbit') add('Isi hasil', 'primary', () => formHasil(c, ctx));
   if (st === 'rencana') add(c.opsional ? 'Lewati (tidak sempat)' : 'Lewati', 'ghost', () => { setStatus(c, 'lewat'); ctx.rerender(); });
   if (st === 'lewat' || st === 'terbit' || st === 'dilapor') add('↺ Kembalikan', 'ghost', () => { setStatus(c, 'rencana'); ctx.rerender(); });
+  if (st === 'rencana') add('Pindahkan…', 'ghost', () => {
+    const body = document.createElement('div');
+    body.innerHTML = `<label class="f">Pindah ke tanggal<input type="date" id="ke" value="${addDays(c.tanggal, 1)}"></label>`;
+    modal('Pindahkan konten', body, [{ label: 'Batal' }, { label: 'Pindahkan', cls: 'primary', onClick: () => { const ke = body.querySelector('#ke').value; if (!ke) return false; pindahkan(c, ke); toast(`Dipindah ke ${fmtTglPendek(ke)}`); ctx.rerender(); } }]);
+  });
+  if (c.tambahan) add('Hapus', 'ghost', () => { update(st => { st.tambahan = st.tambahan.filter(x => x.id !== c.tambahan.id); }); ctx.rerender(); });
   return el;
 }
 
@@ -128,6 +150,56 @@ export function formHasil(c, ctx) {
     });
     setStatus(c, 'dilapor');
     toast('Hasil tersimpan');
+    ctx.rerender();
+  } }]);
+}
+
+// ---------- tambah konten di luar rencana ----------
+function formTambah(tgl, ctx) {
+  const s = getState();
+  const produkList = [...new Set([...(s.katalogLynk || []).map(p => p.nama), ...s.kampanye.filter(k => k.produk).map(k => k.produk)])];
+  const body = document.createElement('div');
+  body.innerHTML = `<div class="form-grid">
+    <label class="f">Jenis<select name="jenis"><option value="produk">Promosi produk (mis. worksheet custom nama)</option><option value="novel">Coming soon novel baru</option><option value="hiburan">Hiburan</option><option value="bebas">Lainnya</option></select></label>
+    <label class="f">Tanggal<input type="date" name="tanggal" value="${tgl}"></label>
+    <div class="full" data-j="produk"><div class="form-grid">
+      <label class="f">Nama produk<input name="p_nama" list="dl-pr"><datalist id="dl-pr">${produkList.map(p => `<option>${esc(p)}</option>`).join('')}</datalist></label>
+      <label class="f">Harga<input name="p_harga" placeholder="Rp25.000"></label>
+      <label class="f full">Tautan produk<input name="p_tautan" placeholder="https://lynk.id/kap29/..."></label>
+      <label class="f">Bentuk<select name="format_p"><option value="carousel">Carousel komik (tantangan Pipit)</option><option value="reels">Reels singkat</option><option value="story">Story</option></select></label>
+      <label class="f">Sasaran<select name="sisi_p"><option value="pipit">Orang tua (sisi Pipit)</option><option value="kos">Dewasa muda (sisi kos)</option></select></label>
+      <label class="f">Kata kunci komentar<input name="kw" placeholder="otomatis dari nama produk"></label>
+      <label class="f">Kode promo (opsional)<input name="kode"></label></div></div>
+    <div class="full" data-j="novel"><div class="form-grid">
+      <label class="f">Judul novel<input name="n_judul"></label><label class="f">Tanggal rilis (perkiraan)<input type="date" name="n_rilis"></label></div></div>
+    <div class="full" data-j="hiburan"><div class="form-grid">
+      <label class="f full">Tema<input name="h_tema" placeholder="mis. Harbolnas 12.12: Dodo ngumpetin paket"></label>
+      <label class="f">Sisi<select name="sisi_h"><option value="kos">Sisi kos</option><option value="pipit">Sisi Pipit</option></select></label></div></div>
+    <div class="full" data-j="bebas"><div class="form-grid">
+      <label class="f full">Judul<input name="b_judul"></label>
+      <label class="f">Dibuat di<select name="b_studio"><option value="kos">Kos Tanggal Tua Studio</option><option value="novela">Novela Studio</option></select></label>
+      <label class="f">Bentuk<select name="b_format"><option>reels</option><option>carousel</option><option>story</option><option>threads</option></select></label>
+      <label class="f">Peran<select name="b_peran"><option>hiburan</option><option>jembatan</option><option>jualan</option></select></label>
+      <label class="f">Sisi<select name="b_sisi"><option>kos</option><option>pipit</option></select></label></div></div>
+    <label class="f full">Hook (opsional; kosongkan agar dibuatkan)<input name="hook"></label>
+    <label class="f full">Isi / catatan (opsional)<input name="isi"></label></div>`;
+  const sync = () => { const j = body.querySelector('[name="jenis"]').value; body.querySelectorAll('[data-j]').forEach(x => { x.style.display = x.dataset.j === j ? '' : 'none'; }); };
+  body.querySelector('[name="jenis"]').onchange = sync; sync();
+  body.querySelector('[name="p_nama"]').addEventListener('change', () => {
+    const n = body.querySelector('[name="p_nama"]').value; const kw = body.querySelector('[name="kw"]'); if (!kw.value) kw.placeholder = kataKunciDari(n);
+    const k = s.kampanye.find(x => x.produk === n); if (k) { const set = (nm, v) => { const i = body.querySelector(`[name="${nm}"]`); if (!i.value && v) i.value = v; }; set('p_harga', k.harga); set('p_tautan', k.tautan); set('kw', k.kataKunci); set('kode', k.kodePromo); }
+    const kat = (s.katalogLynk || []).find(x => x.nama === n); if (kat && !body.querySelector('[name="p_harga"]').value) body.querySelector('[name="p_harga"]').value = `Rp${Number(kat.harga).toLocaleString('id-ID')}`;
+  });
+  modal('Tambah konten di luar rencana', body, [{ label: 'Batal' }, { label: 'Tambahkan', cls: 'primary', onClick: () => {
+    const g = n => (body.querySelector(`[name="${n}"]`)?.value || '').trim().replace(/\|/g, '/');
+    const j = g('jenis');
+    const t = { id: uid(), jenis: j, tanggal: g('tanggal') || tgl, hook: g('hook'), isi: g('isi') };
+    if (j === 'produk') { if (!g('p_nama')) { toast('Nama produk wajib', 'err'); return false; } Object.assign(t, { produk: { nama: g('p_nama'), harga: g('p_harga'), tautan: g('p_tautan') }, format: g('format_p'), sisi: g('sisi_p'), kataKunci: (g('kw') || kataKunciDari(g('p_nama'))).toUpperCase().replace(/\s/g, ''), kodePromo: g('kode').toUpperCase() }); }
+    else if (j === 'novel') { if (!g('n_judul')) { toast('Judul novel wajib', 'err'); return false; } Object.assign(t, { judul: g('n_judul'), tanggalRilis: g('n_rilis') }); }
+    else if (j === 'hiburan') { if (!g('h_tema')) { toast('Tema wajib', 'err'); return false; } Object.assign(t, { judul: g('h_tema'), sisi: g('sisi_h'), format: 'reels', peran: 'hiburan' }); }
+    else { if (!g('b_judul')) { toast('Judul wajib', 'err'); return false; } Object.assign(t, { judul: g('b_judul'), studio: g('b_studio'), format: g('b_format'), peran: g('b_peran'), sisi: g('b_sisi') }); }
+    update(st => { st.tambahan.push(t); });
+    toast(`Ditambahkan ke ${fmtTglPendek(t.tanggal)}`);
     ctx.rerender();
   } }]);
 }

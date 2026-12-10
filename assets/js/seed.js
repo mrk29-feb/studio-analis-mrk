@@ -1,5 +1,5 @@
 // Data awal dari Ruang Analis (10 Des 2026): brief aktif, pola, kampanye, data dasar, momen.
-import { findBlocks, parseBrief, parseDataIG, parseDataKK, parsePola } from './blocks.js?v=3';
+import { findBlocks, parseBrief, parseDataIG, parseDataKK, parsePola } from './blocks.js?v=4';
 
 const BRIEF_AWAL = `
 ===BRIEF-INTEL v1.4===

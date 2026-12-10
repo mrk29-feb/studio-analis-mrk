@@ -1,9 +1,9 @@
 // Penyusun rencana otomatis: dari ritme, keadaan novel, kampanye, momen, dan rencana mingguan Ruang Analis.
 // Setiap kartu menghasilkan brief lengkap yang lolos pemeriksaan studio. Pengguna tidak mengisi kolom teknis.
-import { getState, update, idNum, idBase, laneOf } from './store.js?v=3';
-import { addDays, diffDays, weekdayIdx, mondayOf, today, fmtTglPendek, HARI } from './util.js?v=3';
-import { briefToText, validateBrief } from './blocks.js?v=3';
-import { liniProduk } from './metrics.js?v=3';
+import { getState, update, idNum, idBase, laneOf } from './store.js?v=4';
+import { addDays, diffDays, weekdayIdx, mondayOf, today, fmtTglPendek, HARI } from './util.js?v=4';
+import { briefToText, validateBrief } from './blocks.js?v=4';
+import { liniProduk } from './metrics.js?v=4';
 
 export const LANE = { A: '15.00–18.00', B: '19.00–21.00', C: '19.00–21.00', T: '-' };
 const STUDIO = { kos: 'Kos Tanggal Tua Studio', novela: 'Novela Studio', video: 'Rekam sendiri (tanpa studio)', tugas: 'Tugas' };
@@ -185,8 +185,7 @@ function kartuManual(d) {
 function rencanaMinggu(d) { return getState().rencana[mondayOf(d)] || null; }
 
 // ---------- semua kartu untuk satu tanggal ----------
-export function kartuHari(d, cache = {}) {
-  if (cache[d]) return cache[d];
+function kartuHariRaw(d) {
   const s = getState();
   const mode = s.config.ritmeMode || 'penuh';
   const slots = s.config.ritme.filter(r => r.hari === weekdayIdx(d) && (mode === 'penuh' || r.minimum));
@@ -219,11 +218,76 @@ export function kartuHari(d, cache = {}) {
       push({ jenis: `tambahan-${out.length}`, lane: k.sisi === 'pipit' ? 'A' : 'B', studio: 'kos', judul: `Arahan · ${k.hook || k.isi.slice(0, 40)}`, isi: k.isi, format: b.format, brief: b, arahan: k });
     }
   }
+  for (const t of (s.tambahan || []).filter(x => x.tanggal === d)) out.push(kartuTambahan(t));
   for (const c of out) { c.tanggal = d; c.state = s.kartu[c.key] || {}; c.catatanSaluran = saluranNote(c.format); }
+  return out;
+}
+
+// kartu hari ini = susunan otomatis, dikurangi kartu yang dipindah keluar, ditambah kartu yang dipindah masuk
+export function kartuHari(d, cache = {}) {
+  if (cache[d]) return cache[d];
+  const s = getState();
+  const pindah = s.pindah || {};
+  const out = kartuHariRaw(d).filter(c => !pindah[c.key] || pindah[c.key] === d);
+  for (const [key, target] of Object.entries(pindah)) {
+    if (target !== d) continue;
+    const asal = key.split('|')[0];
+    if (asal === d) continue;
+    const c = kartuHariRaw(asal).find(x => x.key === key);
+    if (!c) continue;
+    c.dipindahDari = asal; c.tanggal = d;
+    if (c.brief) c.brief.episode.forEach(e => { e.tanggal = d; });
+    c.state = s.kartu[c.key] || {};
+    out.push(c);
+  }
   const order = { A: 0, B: 1, C: 2, T: 3 };
   out.sort((a, b) => order[a.lane] - order[b.lane]);
   cache[d] = out;
   return out;
+}
+
+export function pindahkan(c, ke) {
+  update(st => {
+    if (c.manual) { const b = st.briefs.find(x => x.id === c.manual.brief.id); if (b) b.episode[c.manual.idx].tanggal = ke; return; }
+    if (c.tambahan) { const t = st.tambahan.find(x => x.id === c.tambahan.id); if (t) t.tanggal = ke; return; }
+    st.pindah = st.pindah || {};
+    if (c.key.split('|')[0] === ke) delete st.pindah[c.key]; else st.pindah[c.key] = ke;
+  });
+}
+
+// ---------- konten tambahan di luar rencana ----------
+export function kataKunciDari(nama) {
+  const w = String(nama || '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(x => x.length > 2 && !['DAN', 'UNTUK', 'YANG', 'THE'].includes(x));
+  return (w[0] || 'INFO').slice(0, 10);
+}
+function kartuTambahan(t) {
+  const d = t.tanggal;
+  const key = `tambah|${t.id}`;
+  const kw = t.kataKunci || (t.produk?.nama ? kataKunciDari(t.produk.nama) : '');
+  const fmt = t.format || 'reels';
+  if (t.jenis === 'novel') {
+    const novelId = (t.novelId || kataKunciDari(t.judul)).toUpperCase();
+    const isi = t.isi || `Coming soon: ${t.judul}${t.tanggalRilis ? `, mulai ${fmtTglPendek(t.tanggalRilis)}` : ''}. Kutipan pendek dari bab 1 + ajakan menunggu`;
+    const b = baseBrief({ segmen: 'novel', peran: 'jembatan', sisi: 'kos', kampanye: `Segera: ${t.judul}`, tujuan: `Membangun penasaran sebelum ${t.judul} rilis.`, novel: { judul: t.judul, platform: 'KaryaKarsa', tautan: t.tautan || 'https://karyakarsa.com/bylia' }, novelId, statusNovel: 'siap', babSumber: '1', batasBab: '1',
+      format: 'story; threads', episode: [{ no: '1', tanggal: d, hook: t.hook || 'Segera hadir. Tebak dulu ceritanya tentang apa?', isi, format: '' }], cta: `Komen ${novelId}, aku kabari saat rilis.`, kataKunci: novelId, caraAjakan: 'dm', jam: LANE.C, ukur: 'komentar_kata_kunci; jangkauan', hindari: 'bocoran setelah bab 1' });
+    return { key, tambahan: t, jenis: 'tambahan', lane: 'C', studio: 'novela', judul: `Tambahan · Coming soon ${t.judul}`, isi, format: 'story; threads', brief: b };
+  }
+  if (t.jenis === 'produk') {
+    const nama = t.produk?.nama || 'produk';
+    const komik = fmt === 'carousel';
+    const isi = t.isi || (komik ? `Pipit menantang Dodo atau Tata dengan ${nama}; slide akhir menampilkan produknya` : fmt === 'reels' ? `Tunjukkan ${nama} secara singkat (10–20 detik): hasil jadi, cara pakai, siapa yang cocok` : `Story promosi ${nama} dengan stiker tautan`);
+    const b = baseBrief({ segmen: komik ? 'komik' : 'lembar', peran: komik || fmt === 'reels' ? 'jembatan' : 'jualan', sisi: t.sisi || 'pipit', kampanye: `Promosi ${nama}`, tujuan: `Memperkenalkan ${nama}.`, produk: { nama, harga: t.produk?.harga || '', tautan: t.produk?.tautan || '' },
+      tampilkan: nama, pola: komik ? 'P-01 Produk sebagai tantangan' : '', format: fmt, episode: [{ no: '1', tanggal: d, hook: t.hook || `Baru: ${nama}. Cocok buat siapa?`, isi, format: fmt }],
+      cta: kw ? `Komen ${kw}, aku kirim tautannya.` : 'Tautan di bio.', kataKunci: kw, kodePromo: t.kodePromo || '', caraAjakan: kw ? 'dm' : 'bio', jam: LANE[(t.sisi || 'pipit') === 'pipit' ? 'A' : 'B'], ukur: UKUR.jembatan, hindari: 'wajah, nama asli, atau data pribadi anak pembeli' });
+    return { key, tambahan: t, jenis: 'tambahan', lane: fmt === 'story' || fmt === 'threads' ? 'C' : ((t.sisi || 'pipit') === 'pipit' ? 'A' : 'B'), studio: 'kos', judul: `Tambahan · Promosi ${nama}`, isi, format: fmt, brief: b };
+  }
+  // hiburan / bebas
+  const sisi = t.sisi || 'kos';
+  const isi = t.isi || t.judul;
+  const b = baseBrief({ segmen: t.studio === 'novela' ? 'novel' : 'komik', peran: t.peran || 'hiburan', sisi, kampanye: t.judul || 'Konten tambahan', tujuan: t.judul || isi, pola: (t.peran || 'hiburan') === 'hiburan' && sisi === 'kos' ? 'P-03 Tanggal tua relatable' : '', format: fmt,
+    episode: [{ no: '1', tanggal: d, hook: t.hook || t.judul || 'Kamu pernah begini?', isi, format: t.studio === 'novela' ? '' : fmt }], cta: (t.peran || 'hiburan') === 'hiburan' ? 'Tag temanmu yang kayak Dodo. / Kamu tim siapa?' : '', jam: LANE[sisi === 'pipit' ? 'A' : 'B'], ukur: UKUR[t.peran || 'hiburan'] });
+  if (b.segmen === 'novel') Object.assign(b, { novel: { judul: t.judul, platform: 'KaryaKarsa', tautan: 'https://karyakarsa.com/bylia' }, novelId: kataKunciDari(t.judul), statusNovel: 'siap', babSumber: '1', batasBab: '1', format: 'story; threads' });
+  return { key, tambahan: t, jenis: 'tambahan', lane: /story|threads/.test(fmt) ? 'C' : (sisi === 'pipit' ? 'A' : 'B'), studio: t.studio === 'novela' ? 'novela' : 'kos', judul: `Tambahan · ${t.judul || isi.slice(0, 40)}`, isi, format: b.format, brief: b };
 }
 function cariSumber(d, lane) {
   // cari carousel terdekat (maks. 4 hari ke belakang) tanpa menyusun kartu hari lain secara penuh

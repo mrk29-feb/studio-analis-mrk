@@ -1,9 +1,9 @@
-import { getState, exportJson, importJson, periodeList, semuaItem } from '../store.js?v=3';
-import { kpiPeriode, tahapTerlemah, TAHAP, targetOf, statPosting, saranPola, catatanOtomatis, periodeAktif } from '../metrics.js?v=3';
-import { dataToText, polaKode } from '../blocks.js?v=3';
-import { esc, copyText, download, today, diffDays, fmtTglPendek, addDays, toast } from '../util.js?v=3';
-import { fmtKpi } from './rapor.js?v=3';
-import { modal } from '../ui.js?v=3';
+import { getState, exportJson, importJson, periodeList, semuaItem } from '../store.js?v=4';
+import { kpiPeriode, tahapTerlemah, TAHAP, targetOf, statPosting, saranPola, catatanOtomatis, periodeAktif } from '../metrics.js?v=4';
+import { dataToText, polaKode } from '../blocks.js?v=4';
+import { esc, copyText, download, today, diffDays, fmtTglPendek, addDays, toast } from '../util.js?v=4';
+import { fmtKpi } from './rapor.js?v=4';
+import { modal } from '../ui.js?v=4';
 
 let pilih = null;
 

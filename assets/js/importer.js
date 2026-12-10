@@ -1,7 +1,7 @@
 // Penerima blok serbaguna: BRIEF, LAPOR, DATA-*, POLA, TREN.
-import { findBlocks, parseBrief, parseLapor, parseDataIG, parseDataLynk, parseDataKK, parsePola, parseTren, validateBrief } from './blocks.js?v=3';
-import { getState, update, nextId, idBase, idRev, idNum, findBrief } from './store.js?v=3';
-import { today } from './util.js?v=3';
+import { findBlocks, parseBrief, parseLapor, parseDataIG, parseDataLynk, parseDataKK, parsePola, parseTren, validateBrief } from './blocks.js?v=4';
+import { getState, update, nextId, idBase, idRev, idNum, findBrief } from './store.js?v=4';
+import { today } from './util.js?v=4';
 
 export function previewBlocks(text) {
   return findBlocks(text).map(b => {

@@ -1,7 +1,7 @@
 // Penyimpanan: semua data hanya di browser (localStorage) + cadangan JSON.
 // Tidak ada data bisnis yang masuk ke repo.
-import { seedState } from './seed.js?v=3';
-import { today, addDays, mondayOf, diffDays, iso, parseIso } from './util.js?v=3';
+import { seedState } from './seed.js?v=4';
+import { today, addDays, mondayOf, diffDays, iso, parseIso } from './util.js?v=4';
 
 const KEY = 'studio-analis-mrk:data';
 const PASS = 'studio-analis-mrk:pass';
@@ -41,6 +41,8 @@ function migrate(s) {
   s.catatanSesi = s.catatanSesi || [];
   s.kartu = s.kartu || {};
   s.rencana = s.rencana || {};
+  s.tambahan = s.tambahan || [];
+  s.pindah = s.pindah || {};
   if (!s.config.plan) {
     // v2: rencana otomatis. Brief harian novel lama (seri 006) diambil alih kartu otomatis.
     s.config.plan = {

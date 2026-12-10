@@ -1,16 +1,16 @@
-import { load, hasPassword, setPassword, checkPassword, isUnlocked, lock, exportJson, onChange } from './store.js?v=3';
-import { $, download, today } from './util.js?v=3';
-import * as rapor from './views/rapor.js?v=3';
-import * as strategi from './views/strategi.js?v=3';
-import * as kalender from './views/kalender.js?v=3';
-import * as data from './views/data.js?v=3';
-import * as analisis from './views/analisis.js?v=3';
-import * as tren from './views/tren.js?v=3';
-import * as ekspor from './views/ekspor.js?v=3';
-import * as pengaturan from './views/pengaturan.js?v=3';
-import * as hariini from './views/hariini.js?v=3';
-import * as minggu from './views/minggu.js?v=3';
-import * as hasil from './views/hasil.js?v=3';
+import { load, hasPassword, setPassword, checkPassword, isUnlocked, lock, exportJson, onChange } from './store.js?v=4';
+import { $, download, today } from './util.js?v=4';
+import * as rapor from './views/rapor.js?v=4';
+import * as strategi from './views/strategi.js?v=4';
+import * as kalender from './views/kalender.js?v=4';
+import * as data from './views/data.js?v=4';
+import * as analisis from './views/analisis.js?v=4';
+import * as tren from './views/tren.js?v=4';
+import * as ekspor from './views/ekspor.js?v=4';
+import * as pengaturan from './views/pengaturan.js?v=4';
+import * as hariini from './views/hariini.js?v=4';
+import * as minggu from './views/minggu.js?v=4';
+import * as hasil from './views/hasil.js?v=4';
 
 // menu utama (v2) + halaman lanjutan yang tetap bisa dibuka dari tautan
 const TABS = [
