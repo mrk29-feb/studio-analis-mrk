@@ -1,8 +1,8 @@
-import { getState, update, setPassword, resetAll, exportJson, importJson } from '../store.js?v=4';
-import { liniProduk } from '../metrics.js?v=4';
-import { formKampanye } from './strategi.js?v=4';
-import { esc, toast, today, diffDays, fmtTgl, addDays, download } from '../util.js?v=4';
-import { modal, confirmBox } from '../ui.js?v=4';
+import { getState, update, setPassword, resetAll, exportJson, importJson } from '../store.js?v=5';
+import { liniProduk } from '../metrics.js?v=5';
+import { formKampanye } from './strategi.js?v=5';
+import { esc, toast, today, diffDays, fmtTgl, addDays, download } from '../util.js?v=5';
+import { modal, confirmBox } from '../ui.js?v=5';
 
 export function render(el, ctx) {
   const s = getState();

@@ -1,10 +1,10 @@
-import { getState, exportJson } from '../store.js?v=4';
-import { kpiPeriode, tahapTerlemah, TAHAP, targetOf, statPosting, baselineIG, periodeAktif } from '../metrics.js?v=4';
-import { esc, fmtNum, fmtTgl, fmtTglPendek, lineChart, copyText, download, today, diffDays } from '../util.js?v=4';
-import { fmtKpi } from './rapor.js?v=4';
-import { TAKTIK } from './strategi.js?v=4';
-import { ringkasan } from './ekspor.js?v=4';
-import * as dataView from './data.js?v=4';
+import { getState, exportJson } from '../store.js?v=5';
+import { kpiPeriode, tahapTerlemah, TAHAP, targetOf, statPosting, baselineIG, periodeAktif } from '../metrics.js?v=5';
+import { esc, fmtNum, fmtTgl, fmtTglPendek, lineChart, copyText, download, today, diffDays } from '../util.js?v=5';
+import { fmtKpi } from './rapor.js?v=5';
+import { TAKTIK } from './strategi.js?v=5';
+import { ringkasan } from './ekspor.js?v=5';
+import * as dataView from './data.js?v=5';
 
 const PENJELASAN = {
   jangkauan: 'Berapa orang yang melihat konten Anda per hari.',

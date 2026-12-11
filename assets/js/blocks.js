@@ -188,6 +188,7 @@ export function validateBrief(b) {
   if (b.kataKunci && !/^[A-Z0-9]+$/.test(b.kataKunci)) err.push('KATA_KUNCI harus satu kata huruf besar tanpa spasi.');
   if ((b.peran === 'jembatan' || b.peran === 'jualan') && b.produk && !b.kodePromo) warn.push('KODE_PROMO wajib untuk jembatan/jualan yang punya PRODUK (format v1.4).');
   if (b.peran === 'hiburan' && b.produk) warn.push('Brief hiburan sebaiknya tanpa PRODUK.');
+  if (['komik', 'lembar', 'main'].includes(b.segmen) && (b.peran === 'jembatan' || b.peran === 'jualan') && !b.produk) err.push('PERAN jembatan/jualan di studio komik membutuhkan PRODUK (nama | harga | tautan).');
   if (b.segmen === 'novel' && !b.novelId) warn.push('Segmen novel butuh NOVEL_ID.');
   if (/\bsudut-lain\b/.test(b.format)) warn.push('Gunakan reels-sudut, bukan sudut-lain.');
   // aturan bersama dengan Novela Studio & Kos Tanggal Tua Studio

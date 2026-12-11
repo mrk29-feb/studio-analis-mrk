@@ -1,9 +1,9 @@
 // Penyusun rencana otomatis: dari ritme, keadaan novel, kampanye, momen, dan rencana mingguan Ruang Analis.
 // Setiap kartu menghasilkan brief lengkap yang lolos pemeriksaan studio. Pengguna tidak mengisi kolom teknis.
-import { getState, update, idNum, idBase, laneOf } from './store.js?v=4';
-import { addDays, diffDays, weekdayIdx, mondayOf, today, fmtTglPendek, HARI } from './util.js?v=4';
-import { briefToText, validateBrief } from './blocks.js?v=4';
-import { liniProduk } from './metrics.js?v=4';
+import { getState, update, idNum, idBase, laneOf } from './store.js?v=5';
+import { addDays, diffDays, weekdayIdx, mondayOf, today, fmtTglPendek, HARI } from './util.js?v=5';
+import { briefToText, validateBrief } from './blocks.js?v=5';
+import { liniProduk } from './metrics.js?v=5';
 
 export const LANE = { A: '15.00–18.00', B: '19.00–21.00', C: '19.00–21.00', T: '-' };
 const STUDIO = { kos: 'Kos Tanggal Tua Studio', novela: 'Novela Studio', video: 'Rekam sendiri (tanpa studio)', tugas: 'Tugas' };
@@ -308,6 +308,13 @@ function cariSumber(d, lane) {
 }
 
 // ---------- brief final (ID diberikan saat pertama disalin) ----------
+// Kos Tanggal Tua Studio mewajibkan PRODUK untuk peran jembatan/jualan; novel dijadikan produknya.
+function lengkapiProduk(b) {
+  if (['komik', 'lembar', 'main'].includes(b.segmen) && (b.peran === 'jembatan' || b.peran === 'jualan') && !b.produk && b.novel) {
+    b.produk = { nama: b.novel.judul, harga: 'Bab 1–3 gratis', tautan: b.novel.tautan || 'https://karyakarsa.com/bylia' };
+  }
+  return b;
+}
 export function nomorKartu(key, suffix = '') {
   let id;
   update(st => {
@@ -329,12 +336,13 @@ export function teksBrief(c, which = 'utama') {
     b.episode = b.episode.filter(e => e.tanggal === c.tanggal);
     const f = new Set(b.episode.flatMap(e => String(e.format || '').split(';').map(x => x.trim()).filter(Boolean)));
     if (f.size) b.format = [...f].join('; ');
-    return briefToText(b);
+    return briefToText(lengkapiProduk(b));
   }
   const src = which === 'A' ? c.briefA : c.brief;
   const id = nomorKartu(c.key, c.duaLangkah ? (which === 'A' ? 'A' : 'B') : '');
   const b = JSON.parse(JSON.stringify(src));
   b.id = id; b.tanggal = today();
+  lengkapiProduk(b);
   simpanBriefOtomatis(b, c);
   return briefToText(b);
 }
@@ -346,8 +354,9 @@ function simpanBriefOtomatis(b, c) {
   });
 }
 export function cekBrief(c) {
-  const b = c.manual ? c.manual.brief : c.brief;
-  if (!b) return { err: [], warn: [] };
+  const b0 = c.manual ? c.manual.brief : c.brief;
+  if (!b0) return { err: [], warn: [] };
+  const b = lengkapiProduk(JSON.parse(JSON.stringify(b0)));
   return validateBrief({ ...b, id: b.id || 'BARU' });
 }
 

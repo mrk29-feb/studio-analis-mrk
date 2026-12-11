@@ -1,7 +1,7 @@
-import { getState, update, periodeList, semuaItem, laneOf } from '../store.js?v=4';
-import { kpiPeriode, tahapTerlemah, TAHAP, targetOf, catatanOtomatis, statPosting, baselineIG, periodeAktif, metrikUtama } from '../metrics.js?v=4';
-import { esc, fmtNum, fmtPct, fmtRp, fmtTgl, fmtTglPendek, lineChart, barList, diffDays, today, HARI_PENDEK, weekdayIdx } from '../util.js?v=4';
-import { TAKTIK } from './strategi.js?v=4';
+import { getState, update, periodeList, semuaItem, laneOf } from '../store.js?v=5';
+import { kpiPeriode, tahapTerlemah, TAHAP, targetOf, catatanOtomatis, statPosting, baselineIG, periodeAktif, metrikUtama } from '../metrics.js?v=5';
+import { esc, fmtNum, fmtPct, fmtRp, fmtTgl, fmtTglPendek, lineChart, barList, diffDays, today, HARI_PENDEK, weekdayIdx } from '../util.js?v=5';
+import { TAKTIK } from './strategi.js?v=5';
 
 let pilih = null;
 

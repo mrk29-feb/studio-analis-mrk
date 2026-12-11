@@ -1,7 +1,7 @@
 // Penyimpanan: semua data hanya di browser (localStorage) + cadangan JSON.
 // Tidak ada data bisnis yang masuk ke repo.
-import { seedState } from './seed.js?v=4';
-import { today, addDays, mondayOf, diffDays, iso, parseIso } from './util.js?v=4';
+import { seedState } from './seed.js?v=5';
+import { today, addDays, mondayOf, diffDays, iso, parseIso } from './util.js?v=5';
 
 const KEY = 'studio-analis-mrk:data';
 const PASS = 'studio-analis-mrk:pass';
