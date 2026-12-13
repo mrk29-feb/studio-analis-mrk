@@ -1,8 +1,8 @@
-import { getState, update, setPassword, resetAll, exportJson, importJson } from '../store.js?v=5';
-import { liniProduk } from '../metrics.js?v=5';
-import { formKampanye } from './strategi.js?v=5';
-import { esc, toast, today, diffDays, fmtTgl, addDays, download } from '../util.js?v=5';
-import { modal, confirmBox } from '../ui.js?v=5';
+import { getState, update, setPassword, resetAll, exportJson, importJson } from '../store.js?v=6';
+import { liniProduk } from '../metrics.js?v=6';
+import { formKampanye } from './strategi.js?v=6';
+import { esc, toast, today, diffDays, fmtTgl, addDays, download } from '../util.js?v=6';
+import { modal, confirmBox } from '../ui.js?v=6';
 
 export function render(el, ctx) {
   const s = getState();
@@ -40,7 +40,7 @@ export function render(el, ctx) {
         <h3 style="margin-top:12px">Kata sandi</h3><div class="row"><input type="password" id="pw" placeholder="Kata sandi baru" style="max-width:200px"><button class="btn small" id="pw-sv">Ganti</button></div>
         <h3 style="margin-top:12px">Cadangan</h3><div class="row"><button class="btn small" id="dl">💾 Unduh</button><label class="btn small">⤒ Pulihkan<input type="file" id="up" accept=".json" hidden></label><button class="btn small danger" id="rs">Atur ulang</button></div></div>
     </div></details>
-  <p class="small muted" style="margin-top:14px">Studio Analis v2.0 · tanpa AI · data hanya di browser ini.</p>`;
+  <p class="small muted" style="margin-top:14px">Studio Analis v2.1 · tanpa AI · data hanya di browser ini.</p>`;
 
   el.querySelectorAll('[data-n]').forEach(i => i.onchange = () => { update(st => { const n = st.config.plan.novel[Number(i.dataset.n)]; const k = i.dataset.k; n[k] = ['jumlahBab', 'gratis', 'babAcuan'].includes(k) ? Number(i.value) : (k === 'novelId' ? i.value.toUpperCase().replace(/\s/g, '') : i.value.trim()); }); toast('Novel disimpan'); ctx.rerender(); });
   el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => confirmBox('Hapus novel ini dari urutan rilis?', () => { update(st => st.config.plan.novel.splice(Number(b.dataset.rm), 1)); ctx.rerender(); }, 'Hapus'));

@@ -1,10 +1,10 @@
-import { getState, exportJson } from '../store.js?v=5';
-import { kpiPeriode, tahapTerlemah, TAHAP, targetOf, statPosting, baselineIG, periodeAktif } from '../metrics.js?v=5';
-import { esc, fmtNum, fmtTgl, fmtTglPendek, lineChart, copyText, download, today, diffDays } from '../util.js?v=5';
-import { fmtKpi } from './rapor.js?v=5';
-import { TAKTIK } from './strategi.js?v=5';
-import { ringkasan } from './ekspor.js?v=5';
-import * as dataView from './data.js?v=5';
+import { getState, exportJson } from '../store.js?v=6';
+import { kpiPeriode, tahapTerlemah, TAHAP, targetOf, statPosting, baselineIG, periodeAktif } from '../metrics.js?v=6';
+import { esc, fmtNum, fmtTgl, fmtTglPendek, lineChart, copyText, download, today, diffDays } from '../util.js?v=6';
+import { fmtKpi } from './rapor.js?v=6';
+import { TAKTIK } from './strategi.js?v=6';
+import { ringkasan } from './ekspor.js?v=6';
+import * as dataView from './data.js?v=6';
 
 const PENJELASAN = {
   jangkauan: 'Berapa orang yang melihat konten Anda per hari.',
@@ -39,13 +39,14 @@ export function render(el, ctx) {
   <div class="kpis" id="kpis"></div>
   <div class="grid g2" style="margin-top:14px"><div class="card"><h3>Konten terbaik periode ini</h3>${top.length ? `<table class="t"><tr><th>Konten</th><th class="num">Dijangkau</th><th class="num">Disimpan</th><th class="num">Kata kunci</th><th class="num">Klik</th></tr>${top.map(r => { const ep = r.brief.episode.find(e => String(e.no) === String(r.no)); return `<tr><td><b>${esc(r.brief.kampanye)}</b><div class="tiny muted">${fmtTglPendek(r.tanggal)} · ${esc(r.platform)} · ${esc((ep?.isi || ep?.hook || '').slice(0, 60))}</div></td><td class="num">${fmtNum(r.m.JANGKAUAN ?? r.m.TAYANGAN)}</td><td class="num">${fmtNum(r.m.SIMPAN)}</td><td class="num">${fmtNum(r.m.KOMENTAR_KATA_KUNCI)}</td><td class="num">${fmtNum(r.m.KLIK_TAUTAN)}</td></tr>`; }).join('')}</table>` : '<div class="empty">Belum ada hasil konten. Isi dari kartu di halaman Hari Ini.</div>'}</div>
     <div class="card" id="novel"></div></div>
-  <div class="card" style="margin-top:14px"><div class="row between"><div><h3>Sesi Minggu malam</h3><div class="small muted">1) Masukkan data akun di bawah · 2) Salin ringkasan ke chat Ruang Analis · 3) Tempel balik rencana di Minggu Ini.</div></div>
+  <div class="card" style="margin-top:14px"><div class="row between"><div><h3>Sesi Minggu malam</h3><div class="small muted">1) Masukkan data akun di bawah${getState().iklan?.mulai ? ' dan angka <a href="#" id="ke-iklan">Reels Iklan</a>' : ''} · 2) Salin ringkasan ke chat Ruang Analis · 3) Tempel balik rencana di Minggu Ini.</div></div>
     <div class="row"><button class="btn primary" id="cp">Salin ringkasan untuk chat</button><button class="btn" id="dl">💾 Cadangan</button></div></div></div>
   <details class="box" style="margin-top:14px" id="dm"><summary>📥 Masukkan data akun (Insight IG, lynk, KaryaKarsa)</summary><div id="data-in" style="margin-top:10px"></div></details>
   <p class="small" style="margin-top:14px"><a href="#" id="lanjut">Lihat analisis lengkap →</a></p>`;
   el.querySelector('#per').onchange = e => { pilih = Number(e.target.value); ctx.rerender(); };
   el.querySelector('#cp').onclick = () => copyText(ringkasan(p));
   el.querySelector('#dl').onclick = () => download(`studio-analis-cadangan-${today()}.json`, exportJson());
+  el.querySelector('#ke-iklan')?.addEventListener('click', e => { e.preventDefault(); ctx.go('iklan'); });
   el.querySelector('#lanjut').onclick = e => { e.preventDefault(); ctx.go('analisis'); };
   const kp = el.querySelector('#kpis');
   for (const t of TAHAP) {

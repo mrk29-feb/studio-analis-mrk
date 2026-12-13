@@ -1,4 +1,4 @@
-import { esc } from './util.js?v=5';
+import { esc } from './util.js?v=6';
 
 // Modal sederhana. actions: [{label, cls, onClick(close) -> bool|void}]
 export function modal(title, bodyHtml, actions = [{ label: 'Tutup' }], { wide = false } = {}) {

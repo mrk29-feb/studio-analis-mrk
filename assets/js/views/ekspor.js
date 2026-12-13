@@ -1,9 +1,10 @@
-import { getState, exportJson, importJson, periodeList, semuaItem } from '../store.js?v=5';
-import { kpiPeriode, tahapTerlemah, TAHAP, targetOf, statPosting, saranPola, catatanOtomatis, periodeAktif } from '../metrics.js?v=5';
-import { dataToText, polaKode } from '../blocks.js?v=5';
-import { esc, copyText, download, today, diffDays, fmtTglPendek, addDays, toast } from '../util.js?v=5';
-import { fmtKpi } from './rapor.js?v=5';
-import { modal } from '../ui.js?v=5';
+import { getState, exportJson, importJson, periodeList, semuaItem } from '../store.js?v=6';
+import { kpiPeriode, tahapTerlemah, TAHAP, targetOf, statPosting, saranPola, catatanOtomatis, periodeAktif } from '../metrics.js?v=6';
+import { dataToText, polaKode } from '../blocks.js?v=6';
+import { esc, copyText, download, today, diffDays, fmtTglPendek, addDays, toast } from '../util.js?v=6';
+import { fmtKpi } from './rapor.js?v=6';
+import { modal } from '../ui.js?v=6';
+import { barisRingkasan } from './iklan.js?v=6';
 
 let pilih = null;
 
@@ -32,6 +33,7 @@ export function ringkasan(p, { mentah = false } = {}) {
   for (const n of catatanOtomatis()) L.push(`CATATAN: ${n.teks}`);
   const ideBaru = s.tren.filter(t => t.status === 'baru').length;
   if (ideBaru) L.push(`IDE_TREN_BARU: ${ideBaru}`);
+  L.push(...barisRingkasan());
   L.push('PERTANYAAN: <tulis pertanyaan atau konteks tambahan untuk Ruang Analis>');
   L.push('===AKHIR-RINGKASAN===');
   let out = L.join('\n');

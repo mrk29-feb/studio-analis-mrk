@@ -1,9 +1,9 @@
 // Penyusun rencana otomatis: dari ritme, keadaan novel, kampanye, momen, dan rencana mingguan Ruang Analis.
 // Setiap kartu menghasilkan brief lengkap yang lolos pemeriksaan studio. Pengguna tidak mengisi kolom teknis.
-import { getState, update, idNum, idBase, laneOf } from './store.js?v=5';
-import { addDays, diffDays, weekdayIdx, mondayOf, today, fmtTglPendek, HARI } from './util.js?v=5';
-import { briefToText, validateBrief } from './blocks.js?v=5';
-import { liniProduk } from './metrics.js?v=5';
+import { getState, update, idNum, idBase, laneOf } from './store.js?v=6';
+import { addDays, diffDays, weekdayIdx, mondayOf, today, fmtTglPendek, HARI } from './util.js?v=6';
+import { briefToText, validateBrief } from './blocks.js?v=6';
+import { liniProduk } from './metrics.js?v=6';
 
 export const LANE = { A: '15.00–18.00', B: '19.00–21.00', C: '19.00–21.00', T: '-' };
 const STUDIO = { kos: 'Kos Tanggal Tua Studio', novela: 'Novela Studio', video: 'Rekam sendiri (tanpa studio)', tugas: 'Tugas' };
