@@ -1,10 +1,10 @@
-import { getState, exportJson, importJson, periodeList, semuaItem } from '../store.js?v=6';
-import { kpiPeriode, tahapTerlemah, TAHAP, targetOf, statPosting, saranPola, catatanOtomatis, periodeAktif } from '../metrics.js?v=6';
-import { dataToText, polaKode } from '../blocks.js?v=6';
-import { esc, copyText, download, today, diffDays, fmtTglPendek, addDays, toast } from '../util.js?v=6';
-import { fmtKpi } from './rapor.js?v=6';
-import { modal } from '../ui.js?v=6';
-import { barisRingkasan } from './iklan.js?v=6';
+import { getState, exportJson, importJson, periodeList, semuaItem } from '../store.js?v=7';
+import { kpiPeriode, tahapTerlemah, TAHAP, targetOf, statPosting, saranPola, catatanOtomatis, periodeAktif } from '../metrics.js?v=7';
+import { dataToText, polaKode } from '../blocks.js?v=7';
+import { esc, copyText, download, today, diffDays, fmtTglPendek, addDays, toast } from '../util.js?v=7';
+import { fmtKpi } from './rapor.js?v=7';
+import { modal } from '../ui.js?v=7';
+import { barisRingkasan } from './iklan.js?v=7';
 
 let pilih = null;
 

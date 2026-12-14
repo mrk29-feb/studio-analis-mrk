@@ -1,10 +1,10 @@
-import { getState, update } from '../store.js?v=6';
-import { readMhtmlFile } from '../mhtml.js?v=6';
-import { dataToText, laporTemplate } from '../blocks.js?v=6';
-import { previewBlocks, simpanBlocks } from '../importer.js?v=6';
-import { liniProduk } from '../metrics.js?v=6';
-import { esc, copyText, today, toast, fmtTgl, fmtNum, fmtRp } from '../util.js?v=6';
-import { modal, confirmBox, subTabs } from '../ui.js?v=6';
+import { getState, update } from '../store.js?v=7';
+import { readMhtmlFile } from '../mhtml.js?v=7';
+import { dataToText, laporTemplate } from '../blocks.js?v=7';
+import { previewBlocks, simpanBlocks } from '../importer.js?v=7';
+import { liniProduk } from '../metrics.js?v=7';
+import { esc, copyText, today, toast, fmtTgl, fmtNum, fmtRp } from '../util.js?v=7';
+import { modal, confirmBox, subTabs } from '../ui.js?v=7';
 
 let sub = 'mhtml';
 

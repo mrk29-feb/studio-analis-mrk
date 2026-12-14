@@ -1,10 +1,10 @@
 // Reels Iklan: satu reels yang menampilkan semua produk @littlefindsbylia,
 // tiga versi hook untuk tiga kelompok penonton, diuji kecil 7 hari di Meta ads,
 // lalu anggaran dipindah ke versi termurah. Semua isi disusun otomatis dari data dashboard.
-import { getState, update } from '../store.js?v=6';
-import { liniProduk, statPosting } from '../metrics.js?v=6';
-import { esc, today, addDays, diffDays, fmtTgl, fmtTglPendek, fmtNum, fmtRp, copyText, toast } from '../util.js?v=6';
-import { subTabs } from '../ui.js?v=6';
+import { getState, update } from '../store.js?v=7';
+import { liniProduk, statPosting } from '../metrics.js?v=7';
+import { esc, today, addDays, diffDays, fmtTgl, fmtTglPendek, fmtNum, fmtRp, copyText, toast } from '../util.js?v=7';
+import { subTabs } from '../ui.js?v=7';
 
 const AKUN = '@littlefindsbylia';
 const DTK_HOOK = 3, DTK_SEG = 2.5, DTK_CTA = 3;
@@ -34,14 +34,27 @@ const simpan = fn => update(st => { cfg(); fn(st.iklan); });
 
 // ---------- yang diketahui dashboard ----------
 function novelStatus(n, t = today()) {
+  const ada = /^\d{4}-\d{2}-\d{2}$/.test(n.tanggalAcuan || '');
+  const st = n.status || 'otomatis';
+  if (st === 'tamat') return { kode: 'tamat', teks: 'sudah tamat' };
+  if (st === 'berjalan') return { kode: 'tayang', teks: 'sedang berjalan' };
+  if (st === 'segera' || !ada) return { kode: 'segera', teks: ada && diffDays(t, n.tanggalAcuan) > 0 ? `segera, mulai ${fmtTglPendek(n.tanggalAcuan)}` : 'segera' };
   const tamat = addDays(n.tanggalAcuan, n.jumlahBab - n.babAcuan);
   if (diffDays(tamat, t) > 0) return { kode: 'tamat', teks: 'sudah tamat' };
   if (diffDays(n.tanggalAcuan, t) >= 0) return { kode: 'tayang', teks: `tayang, tamat ${fmtTglPendek(tamat)}` };
   return { kode: 'segera', teks: `mulai ${fmtTglPendek(n.tanggalAcuan)}` };
 }
 function novelList() {
-  return (getState().config.plan?.novel || []).map(n => ({ ...n, st: novelStatus(n) }));
+  return (getState().config.plan?.novel || []).filter(n => (n.judul || '').trim()).map(n => ({ ...n, st: novelStatus(n) }));
 }
+// judul dikelompokkan per genre, urutan genre mengikuti kemunculan pertama
+function novelPerGenre(nv = novelList()) {
+  const g = new Map();
+  for (const n of nv) { const k = (n.genre || '').trim() || 'Novel'; if (!g.has(k)) g.set(k, []); g.get(k).push(n); }
+  return [...g.entries()].map(([genre, list]) => ({ genre, list }));
+}
+const tandaNovel = n => n.st.kode === 'segera' ? ' (segera)' : n.st.kode === 'tamat' ? ' (tamat)' : ' (berjalan)';
+const genreTeks = nv => novelPerGenre(nv).map(x => x.genre.toLowerCase()).filter(x => x !== 'novel');
 function produkAktif() {
   const t = today();
   return getState().kampanye.filter(k => k.produk && liniProduk(k.produk) !== 'novel' && diffDays(k.mulai, t) >= 0 && diffDays(t, k.akhir) >= 0)
@@ -60,14 +73,15 @@ function liburDekat() {
 // segmen produk otomatis; teks dan aktif bisa diubah pengguna
 function segmenOtomatis() {
   const nv = novelList();
-  const nvPakai = nv.filter(n => n.st.kode !== 'segera' || diffDays(today(), n.tanggalAcuan) <= 21);
-  const nvTeks = nvPakai.map(n => `${n.judul} (${n.st.teks})`).join(' · ') || 'novel byLia';
-  const gratis = Math.max(...nvPakai.map(n => n.gratis || 0), 0);
+  const nvPakai = nv;
+  const nvTeks = novelPerGenre(nv).map(x => `${x.genre}: ${x.list.map(n => `${n.judul} (${n.st.teks})`).join(', ')}`).join(' · ') || 'novel byLia';
+  const gratis = Math.max(...nv.filter(n => n.st.kode !== 'segera').map(n => n.gratis || 0), 0);
+  const gTeks = genreTeks(nv);
   const pr = produkAktif();
   const prNama = pr.map(k => k.produk).slice(0, 2).join(' + ');
   const kom = kontenTerbaik('komik');
   return {
-    novel: { nama: 'Novel byLia', teks: nvTeks, layar: gratis ? `Novel bersambung · bab 1–${gratis} gratis` : 'Novel bersambung byLia', studio: 'Novela Studio', ambil: `mockup sampul ${nvPakai.map(n => n.judul).join(' + ') || 'novel'} + satu kutipan pendek dari bab 1 (tanpa bocoran)`, aktif: true },
+    novel: { nama: 'Novel byLia', teks: nvTeks, layar: gTeks.length > 1 ? `Novel byLia: ${gabung(gTeks)}` : gratis ? `Novel bersambung · bab 1–${gratis} gratis` : 'Novel bersambung byLia', studio: 'Novela Studio', ambil: `mockup sampul ${nvPakai.map(n => n.judul).join(' + ') || 'novel'} berjajar (yang belum rilis diberi pita "segera") + satu kutipan pendek dari bab 1 (tanpa bocoran)`, aktif: true },
     animasi: { nama: 'Cerita Pak RT (YouTube Shorts)', teks: 'animasi Cerita Pak RT, Kos Tanggal Tua', layar: 'Cerita Pak RT · episode baru tiap minggu', studio: 'Studio Animasi', ambil: 'cuplikan 2–3 detik paling lucu dari episode terbaru (tanpa teks bawaan)', aktif: true },
     komik: { nama: 'Komik Kos Tanggal Tua', teks: 'komik Dodo, Tata, Pipit, dan Pak RT', layar: 'Komik anak kos yang bikin "ini aku banget"', studio: 'Kos Tanggal Tua Studio', ambil: kom ? `satu panel paling ramai dari "${kom.brief.kampanye}" (${fmtTglPendek(kom.tanggal)}, jangkauan tertinggi yang tercatat)` : 'satu panel komik paling ramai yang pernah diposting', aktif: true },
     game: { nama: 'Taman Main', teks: 'permainan edukasi anak', layar: 'Permainan edukasi, langsung di HP', studio: 'Taman Main', ambil: 'rekam layar 2–3 detik saat permainan berjalan (boleh tangan anak, tanpa wajah, nama, atau suara)', aktif: true },
@@ -91,7 +105,7 @@ function hookPilihan(v) {
   const nv = novelList();
   const tamat = nv.find(n => n.st.kode === 'tamat');
   const jalan = nv.find(n => n.st.kode === 'tayang') || nv.find(n => n.st.kode === 'segera');
-  const gratis = Math.max(...nv.map(n => n.gratis || 0), 3);
+  const gratis = Math.max(...nv.filter(n => n.st.kode !== 'segera').map(n => n.gratis || 0), 3);
   const libur = liburDekat();
   if (v === 'A') return [
     libur ? (diffDays(today(), libur.tanggal) > 0 ? 'Libur sekolah sudah dekat. Anak mau ngapain seharian?' : 'Libur sekolah masih panjang. Anak mau ngapain seharian?') : 'Anak minta HP terus? Coba yang ini.',
@@ -100,8 +114,10 @@ function hookPilihan(v) {
   ];
   if (v === 'B') {
     const bank = getState().hook.filter(h => /novel/i.test(`${h.sumber} ${h.catatan}`) && h.teks.length <= 110).map(h => h.teks);
+    const gT = genreTeks(nv);
     return [
       `Bab 1–${gratis} gratis. Yakin bisa berhenti di situ?`,
+      ...(gT.length > 1 ? [`${gabung(gT).replace(/^./, x => x.toUpperCase()).replace(', dan ', ', atau ').replace(' dan ', ' atau ')}? Pilih rasamu.`] : []),
       ...bank.slice(0, 1),
       tamat ? `"${tamat.judul}" sudah tamat. Bisa dibaca maraton malam ini.` : jalan ? `"${jalan.judul}": bab baru tiap hari.` : 'Novel bersambung, bab baru tiap hari.',
     ];
@@ -158,14 +174,18 @@ export function captionIklan(v) {
   const keys = sz.urut.map(s => s.key);
   const sebut = ks => gabung(ks.map(k => SEBUT[k] || k));
   const lain = ks => keys.filter(k => !ks.includes(k));
-  const nv = novelList().filter(n => n.st.kode !== 'segera');
+  const nv = novelList();
   const L = [hookDipakai(v), ''];
   if (v === 'A') {
     const anak = keys.filter(k => ANAK.includes(k));
     L.push(anak.length ? `Di ${AKUN} ada ${sebut(anak)} untuk anak usia sekolah dasar.` : `Di ${AKUN} ada ${sebut(keys)}.`);
     if (anak.length && lain(ANAK).length) L.push(`Buat orang tuanya juga ada ${sebut(lain(ANAK))}.`);
   } else if (v === 'B') {
-    L.push(`Novel bersambung byLia${nv.length ? `: ${nv.map(n => n.judul).join(', ')}` : ''}. Bab awal gratis, bab baru rutin.`);
+    if (nv.length) {
+      L.push('Novel bersambung byLia:');
+      for (const x of novelPerGenre(nv)) L.push(`${x.genre}: ${x.list.map(n => n.judul + tandaNovel(n)).join(', ')}`);
+      L.push('Bab awal gratis, bab baru rutin.');
+    } else L.push('Novel bersambung byLia. Bab awal gratis, bab baru rutin.');
     if (lain(['novel']).length) L.push(`Di akun yang sama ada juga ${sebut(lain(['novel']))}.`);
   } else {
     L.push('Cerita Pak RT dan anak-anak Kos Tanggal Tua, tayang tiap minggu.');
@@ -269,7 +289,8 @@ export function render(el, ctx) {
   const status = !c.mulai ? 'Uji belum dimulai' : hariKe < 1 ? `Uji mulai ${fmtTgl(c.mulai)}` : hariKe <= c.hari ? `Uji berjalan: hari ke-${hariKe} dari ${c.hari}` : `Uji selesai ${fmtTgl(addDays(c.mulai, c.hari - 1))}. Isi angka akhir di bawah`;
   el.innerHTML = `<div class="sec-head"><div><h1>Reels Iklan</h1><div class="muted">Satu reels untuk semua produk, tiga hook untuk tiga kelompok penonton. Diuji kecil dari ${AKUN}, lalu anggaran dipindah ke versi termurah.</div></div>
     <span class="chip ${hariKe >= 1 && hariKe <= c.hari ? 'warn' : c.mulai ? 'ok' : 'rencana'}">${esc(status)}</span></div>
-  <div class="card"><h3>Cara pakai</h3><ol class="small" style="margin:0;padding-left:18px">
+  <div class="card" id="alur"></div>
+  <div class="card" style="margin-top:14px"><h3>Uji reels gabungan A/B/C (bagian dari tahap Kenal): cara pakai</h3><ol class="small" style="margin:0;padding-left:18px">
     <li><b>Ambil bahan:</b> tekan "Salin daftar bahan", ambil satu bahan dari tiap studio. Badan videonya sama untuk ketiga versi.</li>
     <li><b>Rakit tiga video:</b> buka tiap versi di bawah, salin paketnya. Yang beda hanya 3 detik pertama dan penutup.</li>
     <li><b>Boost ketiganya:</b> dari ${AKUN}, tujuan Kunjungan profil, anggaran sama, ${c.hari} hari. Kolaborator ditambahkan manual di IG.</li>
@@ -287,6 +308,7 @@ export function render(el, ctx) {
 
   <div class="card" style="margin-top:14px" id="hasil"></div>`;
 
+  renderAlur(el.querySelector('#alur'), ctx);
   el.querySelector('#bahan').onclick = () => copyText(materiTeks());
   el.querySelector('#mulai').onchange = e => { simpan(c => { c.mulai = e.target.value; }); ctx.rerender(); };
   el.querySelector('#ang').onchange = e => { const v = Number(String(e.target.value).replace(/\D/g, '')); if (v > 0) { simpan(c => { c.anggaran = v; }); ctx.rerender(); } };
@@ -374,4 +396,221 @@ function renderHasil(box, ctx) {
   };
   box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { simpan(c => { c.hasil = c.hasil.filter(h => h.id !== b.dataset.rm); }); ctx.rerender(); });
   box.querySelector('#baru')?.addEventListener('click', () => { if (!confirm('Kosongkan semua angka uji dan tanggal mulai? Hook dan isi reels tetap.')) return; simpan(c => { c.hasil = []; c.mulai = ''; }); ctx.rerender(); });
+}
+
+// ======================================================================
+// ALUR 3 TAHAP (fase pengenalan): Kenal → Tertarik → Beli.
+// Ditambahkan di atas uji reels gabungan; tidak mengubah uji yang sudah ada.
+// ======================================================================
+const TAHAP = {
+  kenal: { no: 1, nama: 'Kenal', ikon: '👋', tujuan: 'Orang baru melihat byLia untuk pertama kali dan menonton sampai habis.' },
+  tertarik: { no: 2, nama: 'Tertarik', ikon: '✨', tujuan: 'Yang sudah menonton diberi sesuatu yang gratis: bab gratis, lembar atau permainan gratis.' },
+  beli: { no: 3, nama: 'Beli', ikon: '🛍️', tujuan: 'Yang sudah kenal dan pernah berinteraksi ditawari produk berbayar.' },
+};
+const AUD = { kenal: 'KENAL-PENONTON-50-30H', hangat: 'HANGAT-IG-30H' };
+let tabAlur = null;
+
+function cfgAlur() {
+  const c = cfg();
+  c.alur = c.alur || {};
+  const a = c.alur;
+  a.tahap = a.tahap || 'kenal';
+  a.cek = a.cek || {};
+  a.kenal = a.kenal || [];
+  a.anggaran = { kenal: 25000, tertarik: 20000, beli: 25000, ...(a.anggaran || {}) };
+  a.hari = a.hari ?? 7;
+  return a;
+}
+const simpanAlur = fn => simpan(c => { cfgAlur(); fn(c.alur); });
+
+function hiburanTerbaik(n = 3) {
+  const rows = statPosting(r => r.brief.peran === 'hiburan' || ['komik', 'animasi'].includes(r.brief.segmen)).rows;
+  const jangkau = r => r.m.JANGKAUAN ?? r.m.TAYANGAN ?? 0;
+  const seen = new Set(), out = [];
+  for (const r of rows.sort((a, b) => jangkau(b) - jangkau(a))) {
+    const k = `${r.brief.id}|${r.tanggal}`; if (seen.has(k)) continue; seen.add(k);
+    out.push({ judul: r.brief.kampanye || r.brief.tujuan || r.brief.id, tanggal: r.tanggal, jangkauan: jangkau(r), simpan: r.m.SIMPAN ?? null, bagikan: r.m.BAGIKAN ?? null });
+    if (out.length >= n) break;
+  }
+  return out;
+}
+
+// ---------- naskah tiga postingan sematan ----------
+function naskahSematan() {
+  const nv = novelList();
+  const gT = genreTeks(nv);
+  const kwA = kataKunci('A'), kwB = kataKunci('B'), kwC = kataKunci('C');
+  const pr = produkAktif();
+  const gratisNv = nv.filter(n => n.st.kode !== 'segera');
+  const babGratis = Math.max(...gratisNv.map(n => n.gratis || 0), 0);
+  const p1 = [
+    `SEMATAN 1 · "KENALAN DULU" (Reels 9:16, ±20 detik, Pak RT sebagai wajah utama)`,
+    'Ini juga reels gabungan semua produk, jadi dipakai sebagai pembuka akun.',
+    '',
+    '0–3 dtk · Pak RT muncul di depan pintu kos, melambai ke kamera.',
+    '   Teks di layar: Kenalan dulu, ya.',
+    '   Suara/narasi: "Halo, saya Pak RT Kos Tanggal Tua. Selamat datang di rumah byLia."',
+    '3–8 dtk · Potongan cepat animasi Cerita Pak RT + satu panel komik paling ramai.',
+    '   Teks di layar: Cerita anak kos, episode baru tiap minggu',
+    `8–13 dtk · Sampul novel byLia berjajar${nv.some(n => n.st.kode === 'segera') ? ' (yang belum rilis diberi pita "segera")' : ''}.`,
+    `   Teks di layar: Novel byLia${gT.length ? `: ${gabung(gT)}` : ''}`,
+    '13–17 dtk · Rekam layar Taman Main + lembar kegiatan di meja (tangan anak tanpa wajah).',
+    '   Teks di layar: Untuk si kecil: main sambil belajar',
+    '17–20 dtk · Pak RT menunjuk ke atas/samping (ke dua postingan sematan lain).',
+    `   Teks di layar: Pilih pintumu · Ikuti ${AKUN}`,
+    '   Suara/narasi: "Mau cerita, novel, atau mainan buat si kecil? Pilih pintumu di postingan sebelah."',
+    '',
+    'CAPTION:',
+    `Kenalan dulu sama Pak RT 👋`,
+    '',
+    `${AKUN} itu rumah kecil berisi:`,
+    '🏠 Cerita Pak RT & anak-anak Kos Tanggal Tua (animasi dan komik)',
+    `📖 Novel byLia${gT.length ? ` (${gabung(gT)})` : ''}`,
+    '🧩 Permainan dan lembar kegiatan untuk anak SD',
+    '',
+    `Komen ${kwC} kalau mau episode berikutnya duluan. Ikuti biar nggak ketinggalan.`,
+  ];
+  const p2 = [
+    `SEMATAN 2 · "NOVEL BYLIA" (carousel ${nv.length + 2} slide, 4:5)`,
+    '',
+    `Slide 1 · Sampul semua novel berjajar. Teks: Novel byLia. Pilih rasamu.`,
+    ...nv.map((n, i) => `Slide ${i + 2} · Sampul "${n.judul}" besar. Label genre: ${n.genre || 'novel'}. Pita: ${n.st.kode === 'segera' ? 'SEGERA' : n.st.kode === 'tamat' ? 'TAMAT, bisa dibaca maraton' : 'SEDANG BERJALAN'}.\n   Teks: satu kalimat premis tanpa bocoran (ambil dari Novela Studio) + satu kutipan pendek dari bab 1.`),
+    `Slide ${nv.length + 2} · Teks: ${babGratis ? `Bab 1–${babGratis} gratis di KaryaKarsa.` : 'Bab awal gratis di KaryaKarsa.'} Komen ${kwB}, aku kirim tautannya.`,
+    '',
+    'CAPTION:',
+    'Novel byLia, pilih rasamu:',
+    ...novelPerGenre(nv).map(x => `${x.genre}: ${x.list.map(n => n.judul + tandaNovel(n)).join(', ')}`),
+    '',
+    `Bab awal gratis. Komen ${kwB}, aku kirim tautan bab gratisnya lewat DM.`,
+  ];
+  const anakPr = pr.map(k => k.produk).slice(0, 3);
+  const p3 = [
+    'SEMATAN 3 · "UNTUK SI KECIL" (carousel 5 slide, 4:5)',
+    '',
+    'Slide 1 · Foto lembar kegiatan di meja + HP berisi Taman Main. Teks: Untuk si kecil (usia SD).',
+    'Slide 2 · Rekam layar/tangkapan Taman Main. Teks: Main di HP, tapi otaknya ikut kerja.',
+    `Slide 3 · Mockup lembar kegiatan${anakPr.length ? ` (${anakPr.join(', ')})` : ''}. Teks: Lembar siap cetak, bikin anak lupa scroll.`,
+    'Slide 4 · Pratinjau lembar dengan nama contoh. Teks: Bisa pakai nama anakmu sendiri.',
+    `Slide 5 · Teks: Komen ${kwA}, aku kirim daftar lengkap dan yang gratis lewat DM.`,
+    '',
+    'CAPTION:',
+    'Buat ayah dan bunda yang anaknya minta HP terus 🙂',
+    `Di ${AKUN} ada permainan edukasi Taman Main, lembar kegiatan siap cetak, dan paket dengan nama anak sendiri.`,
+    '',
+    `Komen ${kwA}, aku kirim daftarnya lewat DM.`,
+    '',
+    'Catatan: tanpa wajah, nama asli, atau suara anak.',
+  ];
+  return { 1: p1.join('\n'), 2: p2.join('\n'), 3: p3.join('\n') };
+}
+
+// ---------- langkah tiap tahap (satu sumber untuk tampilan dan teks salinan) ----------
+function langkahTahap(t) {
+  const a = cfgAlur(), ang = a.anggaran[t], hari = a.hari;
+  const nv = novelList();
+  const gratisNv = nv.filter(n => n.st.kode !== 'segera');
+  const pr = produkAktif();
+  if (t === 'kenal') {
+    const top = hiburanTerbaik();
+    return [
+      { id: 'k1', judul: 'Pasang etalase: 3 postingan sematan', isi: ['Unggah reels "Kenalan dulu" (Pak RT sebagai wajah utama). Ini reels gabungan semua produk, sematkan di posisi pertama.', 'Unggah carousel "Novel byLia" dan "Untuk si kecil", sematkan di posisi kedua dan ketiga.', 'Instagram hanya bisa menyematkan 3 postingan. Naskahnya ada di tab "Naskah sematan".'] },
+      { id: 'k2', judul: 'Pilih konten hiburan terbaik untuk di-boost', isi: top.length ? ['Dari angka yang sudah tercatat, jangkauan tertinggi:', ...top.map((x, i) => `${i + 1}. ${x.judul} (${fmtTglPendek(x.tanggal)}), jangkauan ${fmtNum(x.jangkauan)}`), 'Pilih 1–2 yang paling lucu atau paling banyak disimpan dan dibagikan. Konten hiburan lebih murah ditonton orang baru daripada konten jualan.'] : ['Belum ada angka yang tercatat. Pilih 1–2 episode Cerita Pak RT atau komik Kos Tanggal Tua yang paling banyak disimpan dan dibagikan.', 'Konten hiburan lebih murah ditonton orang baru daripada konten jualan.'] },
+      { id: 'k3', judul: 'Atur iklannya di Meta Ads Manager (tujuan ThruPlay)', isi: ['Boost dari aplikasi Instagram tidak punya pilihan ThruPlay, jadi pakai Meta Ads Manager (adsmanager.facebook.com) yang tersambung ke akun Instagram.', 'Buat kampanye → tujuan Interaksi (Engagement) → lokasi konversi: di iklan Anda → Tayangan video → sasaran kinerja ThruPlay.', 'Penonton: Indonesia, 18–45 tahun, tanpa minat khusus (biarkan luas). Penempatan: Instagram Reels, Feed, dan Story.', `Anggaran: ${fmtRp(ang)}/hari per konten selama ${hari} hari. Identitas: akun ${AKUN}, pakai postingan yang sudah ada.`, 'Nama menu bisa sedikit berbeda di versi Ads Manager Anda; cari kata "ThruPlay".'] },
+      { id: 'k4', judul: 'Opsional: jalankan uji reels gabungan A/B/C di bawah', isi: ['Uji tiga hook di bagian bawah halaman ini tetap bisa jalan bersamaan. Tujuannya kunjungan profil, jadi hasilnya bisa dibandingkan dengan biaya per kunjungan profil di tahap ini.'] },
+      { id: 'k5', judul: 'Tiap Minggu malam: catat angka di tabel Kenal', isi: ['Isi biaya, ThruPlay, kunjungan profil, dan pengikut baru dari Ads Manager. Dashboard menghitung biaya per kunjungan profil dan per pengikut baru.', 'Patokan awal: makin rendah biaya per pengikut, makin cocok kontennya untuk dikenalkan. Bandingkan antar-konten, bukan dengan angka orang lain.'] },
+    ];
+  }
+  if (t === 'tertarik') {
+    const babList = gratisNv.map(n => `Bab 1–${n.gratis || 3} "${n.judul}" gratis di KaryaKarsa${n.tautan ? ` (${n.tautan})` : ''}`);
+    return [
+      { id: 't1', judul: `Buat pemirsa khusus: penonton 50% (${AUD.kenal})`, isi: ['1. Buka Meta Ads Manager → menu Pemirsa (Audiences).', '2. Buat pemirsa → Pemirsa khusus (Custom audience).', '3. Sumber: Video.', '4. Interaksi: orang yang menonton minimal 50% video Anda.', `5. Pilih video: ganti sumber ke akun Instagram ${AKUN}, centang reels "Kenalan dulu" dan konten hiburan yang di-boost di tahap Kenal.`, '6. Retensi: 30 hari.', `7. Nama pemirsa: ${AUD.kenal}. Simpan.`, '8. Tunggu sekitar 1 jam sampai ukurannya tampil. Lanjut ke langkah berikut bila sudah sekitar 1.000 orang atau lebih; di bawah itu iklan sering tidak stabil.'] },
+      { id: 't2', judul: 'Siapkan tawaran gratis', isi: [...(babList.length ? babList : ['Bab awal novel yang sudah rilis, gratis di KaryaKarsa.']), 'Untuk orang tua: satu lembar kegiatan gratis atau satu permainan Taman Main yang memang gratis.', 'Tawaran gratis bukan diskon. Tujuannya orang mencoba dulu.'] },
+      { id: 't3', judul: 'Buat 2 iklan untuk pemirsa itu', isi: [`Iklan novel: reels atau carousel kutipan bab 1 (tanpa bocoran). Ajakan: "Bab awal gratis. Komen ${kataKunci('B')}, aku kirim tautannya."`, `Iklan si kecil: rekam layar Taman Main atau lembar gratis. Ajakan: "Ada yang gratis buat si kecil. Komen ${kataKunci('A')}."`, `Di Ads Manager: tujuan Lalu lintas (Traffic) ke tautan tawaran gratis, atau Interaksi bila memakai komentar. Penonton: pilih pemirsa khusus ${AUD.kenal}, umur dan minat dibiarkan terbuka.`, `Anggaran: ${fmtRp(ang)}/hari per iklan selama ${hari} hari.`] },
+      { id: 't4', judul: 'Catat hasilnya', isi: ['Klik tautan, komentar kata kunci, dan pembaca bab 1 di KaryaKarsa (tab Data).', 'Bila pembaca turun tajam dari bab 1 ke bab 2, perbaiki pembuka bab 1 sebelum menambah anggaran.'] },
+    ];
+  }
+  const jual = [
+    ...pr.slice(0, 3).map(k => `${k.produk}${k.harga ? ` (${k.harga})` : ''}${k.tautan ? '' : ', tautan belum diisi di Pengaturan'}`),
+    ...nv.filter(n => n.st.kode === 'tamat').map(n => `Novel "${n.judul}" utuh di KaryaKarsa, dan di Google Play Books bila sudah terbit lewat LARAYA`),
+    'Paket custom nama anak',
+  ];
+  return [
+    { id: 'b1', judul: `Buat pemirsa khusus: yang pernah berinteraksi (${AUD.hangat})`, isi: ['1. Ads Manager → Pemirsa → Buat pemirsa → Pemirsa khusus.', '2. Sumber: Akun Instagram.', `3. Pilih ${AKUN} → "Semua orang yang berinteraksi dengan akun profesional ini".`, '4. Retensi: 30 hari.', `5. Nama: ${AUD.hangat}. Simpan.`] },
+    { id: 'b2', judul: 'Pilih produk berbayar yang ditawarkan', isi: ['Dari data dashboard:', ...jual.map(x => `- ${x}`), 'Pilih satu untuk orang tua dan satu untuk pembaca novel. Jangan tawarkan semuanya sekaligus.'] },
+    { id: 'b3', judul: 'Buat iklan jualan untuk pemirsa hangat', isi: [`Penonton: ${AUD.hangat} ditambah ${AUD.kenal}. Umur dan minat dibiarkan terbuka.`, 'Tujuan: Lalu lintas (Traffic) ke lynk atau KaryaKarsa.', 'Isi: tunjukkan produknya langsung (hasil jadi, cara pakai, harga), karena penontonnya sudah kenal byLia.', `Anggaran: ${fmtRp(ang)}/hari selama ${hari} hari.`] },
+    { id: 'b4', judul: 'Ukur dan putuskan', isi: ['Hitung biaya iklan dibagi jumlah penjualan dari lynk dan KaryaKarsa pada minggu yang sama.', 'Bila biaya per penjualan lebih besar dari untung per produk, hentikan iklan itu dan kembali perbanyak tahap Kenal dengan konten hiburan baru.', 'Siklus diulang tiap minggu: konten hiburan baru masuk Kenal, penontonnya masuk Tertarik, yang berinteraksi masuk Beli.'] },
+  ];
+}
+const SYARAT = {
+  kenal: 'Lanjut ke Tertarik bila iklan Kenal sudah jalan sekitar 7 hari dan pemirsa penonton 50% sudah sekitar 1.000 orang.',
+  tertarik: 'Lanjut ke Beli bila sudah ada orang yang mengambil tawaran gratis (komentar kata kunci, klik, atau pembaca bab gratis) dan pemirsa interaksi sekitar 300 orang atau lebih.',
+  beli: 'Tahap Kenal tetap jalan terus dengan anggaran kecil, supaya selalu ada orang baru yang masuk ke Tertarik dan Beli.',
+};
+
+function teksTahap(t) {
+  const T = TAHAP[t];
+  const L = [`TAHAP ${T.no} · ${T.nama.toUpperCase()}`, T.tujuan, ''];
+  langkahTahap(t).forEach((s, i) => { L.push(`${i + 1}. ${s.judul}`); for (const x of s.isi) L.push(`   ${x}`); L.push(''); });
+  L.push(SYARAT[t]);
+  return L.join('\n');
+}
+
+function renderAlur(box, ctx) {
+  const a = cfgAlur();
+  const t = tabAlur || a.tahap;
+  const total = (a.anggaran.kenal + a.anggaran.tertarik + a.anggaran.beli) * a.hari;
+  box.innerHTML = `<div class="row between"><div><h3 style="margin:0">Alur pengenalan 3 tahap</h3><div class="small muted">Produk byLia belum dikenal, jadi iklan dimulai dari hiburan (Kenal), lalu tawaran gratis (Tertarik), baru jualan (Beli). Ikuti langkahnya dan centang yang sudah selesai.</div></div>
+    <span class="chip warn">Tahap Anda: ${TAHAP[a.tahap].ikon} ${esc(TAHAP[a.tahap].nama)}</span></div>
+  <div id="alur-tab" style="margin-top:10px"></div><div id="alur-isi"></div>`;
+  subTabs(box.querySelector('#alur-tab'), [...Object.entries(TAHAP).map(([k, v]) => [k, `${v.ikon} ${v.no}. ${v.nama}${k === a.tahap ? ' •' : ''}`]), ['sematan', '📌 Naskah sematan']], t, k => { tabAlur = k; ctx.rerender(); });
+  const isi = box.querySelector('#alur-isi');
+  if (t === 'sematan') {
+    const n = naskahSematan();
+    isi.innerHTML = `<p class="small muted">Tiga postingan yang disematkan di profil ${AKUN}. Orang yang datang dari iklan langsung melihat tiga pintu: cerita, novel, dan untuk si kecil.</p>
+      ${[1, 2, 3].map(i => `<details class="box" style="margin-top:8px" ${i === 1 ? 'open' : ''}><summary>${esc(n[i].split('\n')[0])}</summary><pre class="block" style="margin-top:8px">${esc(n[i])}</pre><div class="row" style="margin-top:6px"><button class="btn small" data-sm="${i}">Salin naskah ${i}</button></div></details>`).join('')}`;
+    isi.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => copyText(n[b.dataset.sm]));
+    return;
+  }
+  const L = langkahTahap(t);
+  const selesai = L.filter(s => a.cek[s.id]).length;
+  isi.innerHTML = `<p class="small" style="margin:8px 0"><b>${esc(TAHAP[t].tujuan)}</b> <span class="muted">${selesai}/${L.length} langkah selesai</span></p>
+    <div class="stack">${L.map((s, i) => `<div class="box" style="border:1px solid var(--line);border-radius:10px;padding:8px 12px${a.cek[s.id] ? ';background:var(--green-soft)' : ''}">
+      <label class="row" style="font-weight:600"><input type="checkbox" data-ck="${s.id}" ${a.cek[s.id] ? 'checked' : ''} style="width:auto"> ${i + 1}. ${esc(s.judul)}</label>
+      <ul class="small" style="margin:4px 0 0;padding-left:26px">${s.isi.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div>
+    <div class="note info small" style="margin-top:10px">${esc(SYARAT[t])}</div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="al-cp">Salin langkah tahap ini</button>
+      ${t !== a.tahap ? `<button class="btn" id="al-set">Tandai sebagai tahap saya sekarang</button>` : ''}
+      <label class="small">Anggaran/hari (Rp) <input id="al-ang" value="${a.anggaran[t]}" style="width:100px"></label>
+      <label class="small">Lama (hari) <input id="al-hari" value="${a.hari}" style="width:60px"></label></div>
+    <p class="tiny muted" style="margin-top:6px">Bila ketiga tahap jalan bersamaan: ${fmtRp(total)} untuk ${a.hari} hari (Kenal dan Beli per konten/iklan). Iklan berbayar baru jalan setelah Anda menekan Publikasikan di Ads Manager.</p>
+    ${t === 'kenal' ? '<div id="al-kenal" style="margin-top:12px"></div>' : ''}`;
+  isi.querySelectorAll('[data-ck]').forEach(i => i.onchange = () => { simpanAlur(a => { a.cek[i.dataset.ck] = i.checked; }); ctx.rerender(); });
+  isi.querySelector('#al-cp').onclick = () => copyText(teksTahap(t));
+  const set = isi.querySelector('#al-set'); if (set) set.onclick = () => { simpanAlur(a => { a.tahap = t; }); toast(`Tahap sekarang: ${TAHAP[t].nama}`); ctx.rerender(); };
+  isi.querySelector('#al-ang').onchange = e => { const v = Number(String(e.target.value).replace(/\D/g, '')); if (v > 0) { simpanAlur(a => { a.anggaran[t] = v; }); ctx.rerender(); } };
+  isi.querySelector('#al-hari').onchange = e => { const v = Number(e.target.value); if (v >= 1 && v <= 60) { simpanAlur(a => { a.hari = v; }); ctx.rerender(); } };
+  if (t === 'kenal') renderKenal(isi.querySelector('#al-kenal'), ctx);
+}
+
+function renderKenal(box, ctx) {
+  const a = cfgAlur();
+  const rows = [...a.kenal].sort((x, y) => y.tanggal.localeCompare(x.tanggal));
+  const sel = (x, n) => (x.biaya != null && n) ? fmtRp(Math.round(x.biaya / n)) : '–';
+  box.innerHTML = `<h3>Tabel Kenal (angka total sejak iklan mulai, per konten)</h3>
+    <div class="tbl-wrap"><table class="t"><tr><th>Tanggal data</th><th>Konten</th><th class="num">Biaya (Rp)</th><th class="num">ThruPlay</th><th class="num">Kunjungan profil</th><th class="num">Pengikut baru</th><th class="num">Per ThruPlay</th><th class="num">Per kunjungan</th><th class="num">Per pengikut</th><th></th></tr>
+    <tr><td><input type="date" id="kn-tgl" value="${today()}" style="width:auto"></td><td><input id="kn-kt" placeholder="mis. Pak RT eps 4" style="min-width:140px"></td>
+      ${['biaya', 'thruplay', 'klik', 'pengikut'].map(f => `<td><input id="kn-${f}" style="width:86px;text-align:right"></td>`).join('')}<td colspan="3"></td><td><button class="btn small" id="kn-sv">Simpan</button></td></tr>
+    ${rows.map(x => `<tr><td>${fmtTgl(x.tanggal)}</td><td>${esc(x.konten)}</td><td class="num">${fmtNum(x.biaya)}</td><td class="num">${fmtNum(x.thruplay)}</td><td class="num">${fmtNum(x.klik)}</td><td class="num">${fmtNum(x.pengikut)}</td>
+      <td class="num">${sel(x, x.thruplay)}</td><td class="num">${sel(x, x.klik)}</td><td class="num">${sel(x, x.pengikut)}</td><td><button class="btn small ghost" data-kr="${esc(x.id)}">Hapus</button></td></tr>`).join('')}</table></div>
+    ${rows.length > 1 ? `<p class="tiny muted">Konten dengan biaya per pengikut paling rendah layak dilanjutkan di minggu berikutnya; yang paling mahal diganti konten hiburan baru.</p>` : ''}`;
+  const angka = x => { const s = String(x || '').replace(/^rp\.?/i, '').replace(/[.\s]/g, '').replace(',', '.'); if (!s) return null; const n = Number(s); return Number.isFinite(n) ? n : null; };
+  box.querySelector('#kn-sv').onclick = () => {
+    const g = id => box.querySelector(id).value;
+    const o = { id: Math.random().toString(36).slice(2, 9), tanggal: g('#kn-tgl') || today(), konten: g('#kn-kt').trim() || 'Konten hiburan' };
+    for (const f of ['biaya', 'thruplay', 'klik', 'pengikut']) o[f] = angka(g(`#kn-${f}`));
+    if (o.biaya == null) { toast('Isi biaya dulu', 'err'); return; }
+    simpanAlur(a => { const i = a.kenal.findIndex(x => x.tanggal === o.tanggal && x.konten.toLowerCase() === o.konten.toLowerCase()); if (i >= 0) { o.id = a.kenal[i].id; a.kenal[i] = o; } else a.kenal.push(o); });
+    toast('Angka Kenal disimpan'); ctx.rerender();
+  };
+  box.querySelectorAll('[data-kr]').forEach(b => b.onclick = () => { simpanAlur(a => { a.kenal = a.kenal.filter(x => x.id !== b.dataset.kr); }); ctx.rerender(); });
 }

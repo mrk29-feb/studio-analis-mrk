@@ -1,7 +1,7 @@
 // Penyimpanan: semua data hanya di browser (localStorage) + cadangan JSON.
 // Tidak ada data bisnis yang masuk ke repo.
-import { seedState } from './seed.js?v=6';
-import { today, addDays, mondayOf, diffDays, iso, parseIso } from './util.js?v=6';
+import { seedState } from './seed.js?v=7';
+import { today, addDays, mondayOf, diffDays, iso, parseIso } from './util.js?v=7';
 
 const KEY = 'studio-analis-mrk:data';
 const PASS = 'studio-analis-mrk:pass';
@@ -54,6 +54,18 @@ function migrate(s) {
     };
     for (const b of s.briefs) if (b.segmen === 'novel' && b.peran === 'jualan' && b.novelId === 'KOTABARU' && /^006/.test(b.id)) b.status = 'batal';
     s.versiApp = 2;
+  }
+  // v3: genre + status per novel; semua judul byLia ikut (yang belum terjadwal tidak masuk rencana harian).
+  if (!s.config.plan.novelV3) {
+    const N = s.config.plan.novel = s.config.plan.novel || [];
+    const GENRE = { KOTABARU: 'Romance', SURATHUJAN: 'Misteri romantis', BLOKC: 'Komedi romantis' };
+    for (const n of N) {
+      if (!n.genre) n.genre = GENRE[n.novelId] || '';
+      if (!n.status) n.status = 'otomatis';
+    }
+    if (!N.some(n => /blok\s*c/i.test(n.judul || '') || n.novelId === 'BLOKC'))
+      N.push({ novelId: 'BLOKC', judul: 'Alamat yang Salah di Blok C', tautan: 'https://karyakarsa.com/bylia', jumlahBab: 10, babAcuan: 5, tanggalAcuan: '', gratis: 5, genre: GENRE.BLOKC, status: 'segera' });
+    s.config.plan.novelV3 = true;
   }
   const HOOK_GANTI = { '001|1': 'Pak RT sudah sampai duluan. Kamu bisa?', '001|2': 'Kalah cepat sama anak 8 tahun…', '001|3': 'Siapa juara ronde terakhir?', '003|1': 'Kejutan kecil buat Ibu, dibantu Om Dodo' };
   for (const b of s.briefs) for (const e of b.episode || []) if (/^Hook Reels berbeda/.test(e.hook || '')) e.hook = HOOK_GANTI[`${idBase(b.id)}|${e.no}`] || 'Versi 15 detik: tebak ending-nya';

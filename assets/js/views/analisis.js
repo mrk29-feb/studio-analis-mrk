@@ -1,10 +1,10 @@
-import { getState, update, periodeList, periodeOf } from '../store.js?v=6';
-import { kpiPeriode, tahapTerlemah, TAHAP, targetOf, statPosting, saranPola, metrikUtama, periodeAktif } from '../metrics.js?v=6';
-import { polaKode, METRIK_LAPOR } from '../blocks.js?v=6';
-import { esc, fmtNum, fmtPct, fmtTgl, fmtTglPendek, lineChart, today, uid, toast, diffDays } from '../util.js?v=6';
-import { modal, confirmBox, subTabs } from '../ui.js?v=6';
-import { fmtKpi } from './rapor.js?v=6';
-import { TAKTIK } from './strategi.js?v=6';
+import { getState, update, periodeList, periodeOf } from '../store.js?v=7';
+import { kpiPeriode, tahapTerlemah, TAHAP, targetOf, statPosting, saranPola, metrikUtama, periodeAktif } from '../metrics.js?v=7';
+import { polaKode, METRIK_LAPOR } from '../blocks.js?v=7';
+import { esc, fmtNum, fmtPct, fmtTgl, fmtTglPendek, lineChart, today, uid, toast, diffDays } from '../util.js?v=7';
+import { modal, confirmBox, subTabs } from '../ui.js?v=7';
+import { fmtKpi } from './rapor.js?v=7';
+import { TAKTIK } from './strategi.js?v=7';
 
 let sub = 'corong';
 let urut = 'TAYANGAN';

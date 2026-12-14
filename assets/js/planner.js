@@ -1,9 +1,9 @@
 // Penyusun rencana otomatis: dari ritme, keadaan novel, kampanye, momen, dan rencana mingguan Ruang Analis.
 // Setiap kartu menghasilkan brief lengkap yang lolos pemeriksaan studio. Pengguna tidak mengisi kolom teknis.
-import { getState, update, idNum, idBase, laneOf } from './store.js?v=6';
-import { addDays, diffDays, weekdayIdx, mondayOf, today, fmtTglPendek, HARI } from './util.js?v=6';
-import { briefToText, validateBrief } from './blocks.js?v=6';
-import { liniProduk } from './metrics.js?v=6';
+import { getState, update, idNum, idBase, laneOf } from './store.js?v=7';
+import { addDays, diffDays, weekdayIdx, mondayOf, today, fmtTglPendek, HARI } from './util.js?v=7';
+import { briefToText, validateBrief } from './blocks.js?v=7';
+import { liniProduk } from './metrics.js?v=7';
 
 export const LANE = { A: '15.00–18.00', B: '19.00–21.00', C: '19.00–21.00', T: '-' };
 const STUDIO = { kos: 'Kos Tanggal Tua Studio', novela: 'Novela Studio', video: 'Rekam sendiri (tanpa studio)', tugas: 'Tugas' };
@@ -31,8 +31,12 @@ const HOOK_TRAILER = ['Tata ketahuan apa?!', 'Dodo nguping, salah paham total', 
 const pilihDari = (arr, d) => arr[Math.abs(diffDays('2026-01-01', d)) % arr.length];
 
 // ---------- novel ----------
+// hanya novel bertanggal yang masuk rencana harian; judul "segera" tanpa tanggal tetap ikut di Reels Iklan
+export function novelTerjadwal() {
+  return (getState().config.plan?.novel || []).filter(n => /^\d{4}-\d{2}-\d{2}$/.test(n.tanggalAcuan || ''));
+}
 function novelPada(d) {
-  const N = getState().config.plan?.novel || [];
+  const N = novelTerjadwal();
   const bab = n => n.babAcuan + diffDays(n.tanggalAcuan, d);
   for (const n of N) {
     if (diffDays(n.tanggalAcuan, d) < 0) continue;
@@ -50,7 +54,7 @@ function novelPada(d) {
 export function novelAktifPada(d) {
   const x = novelPada(d);
   if (x && x.jenis !== 'teaser') return x.n;
-  const N = getState().config.plan?.novel || [];
+  const N = novelTerjadwal();
   return N.find(n => diffDays(n.tanggalAcuan, addDays(d, 7)) >= 0 && diffDays(d, addDays(n.tanggalAcuan, n.jumlahBab)) >= 0) || null;
 }
 
@@ -138,7 +142,7 @@ function kartuCuplikan(d, lane, sumber) {
 }
 
 function kartuTrailer(d) {
-  const N = getState().config.plan?.novel || [];
+  const N = novelTerjadwal();
   const n = N.find(x => diffDays(d, x.tanggalAcuan) >= 0 && diffDays(d, x.tanggalAcuan) <= 7) || novelAktifPada(d);
   if (!n) return null;
   const luncur = diffDays(d, n.tanggalAcuan) >= 0;
